@@ -5,6 +5,7 @@ import {
     removeAlternateKey,
     formatDataType,
     getConceptualProjection,
+    isIdentifyingLink,
     conceptualStatus,
     addAssumption,
     updateAssumption,
@@ -409,12 +410,13 @@ export function showHelp() {
             <p><strong>Crear una N:N o ternaria.</strong> En Diagrama, pulsa Relación,
                 elige participantes y roles y guarda pendiente. Añade sus atributos en
                 Atributos; en Correspondencias elige la clave y materializa la tabla asociativa.
-                En ternarias, Varios separa participación absoluta y cardinalidad por combinación.
+                En ternarias, Cardinalidad separa participación absoluta y cardinalidad por combinación.
                 Correspondencias distingue el contexto global/temporal de la identidad:
                 incluye un período en cada decisión cuando corresponda. La relación sigue
                 conservando roles y límites que el SQL no pueda expresar.
-                Junto al rombo se lee la letra 1/N de cada rama: en una binaria es el
-                máximo de la otra rama; en una ternaria, la cardinalidad por combinación.</p>
+                Selecciona el rombo para editar sus símbolos en Cardinalidad.
+                En una binaria, 1 limita a uno el máximo de la otra rama.
+                Otros símbolos como N o M indican muchos.</p>
             <p><strong>Multivaluados.</strong> Selecciona el atributo y pulsa
                 Multivaluado → Tabla auxiliar. En uno compuesto, crea primero sus componentes.
                 La auxiliar usa PK propietaria + valores y una FK a la propietaria.</p>
@@ -660,6 +662,43 @@ export function showConceptualAttributeDialog(
             );
     }
 
+function syncRelationshipFields(
+        form,
+        changed
+        ) {
+    const binary = form.elements.degree.value === '2';
+    const identifying = form.elements.identifying;
+
+    identifying.disabled = !binary;
+    identifying.closest( 'label' ).hidden = !binary;
+
+    for (const index of [0, 1]) {
+        const symbol = form.elements[`cardinality${index}`];
+        const opposite = form.elements[`max${1 - index}`];
+
+        if (!binary) {
+            symbol.placeholder = 'Pendiente';
+            continue;
+            }
+
+        if (changed === opposite) {
+            if ((opposite.value === '1') !== (symbol.value === '1')) {
+                symbol.value = '';
+                }
+            }
+        else if (changed === symbol || changed === form.elements.degree) {
+            if (symbol.value === '1') {
+                opposite.value = '1';
+                }
+            else if (symbol.value && opposite.value === '1') {
+                opposite.value = 'N';
+                }
+            }
+
+        symbol.placeholder = opposite.value === '1' ? '1' : 'N';
+        }
+    }
+
 export function showConceptualRelationshipDialog(
         state,
         commit
@@ -672,32 +711,39 @@ export function showConceptualRelationshipDialog(
 
     openDialog(
             'Nueva relación conceptual',
-            `<div class="dialog-fields">
+            `<div class="dialog-fields relationship-dialog">
+            <div class="parameter-fields">
             <label>Nombre<input name="name" required value="Participa"></label>
             <label>Grado<select name="degree">${options(
                     [[2, 'Binaria · 2 participaciones'], [3, 'Ternaria · 3 participaciones']],
                     2
-                    )}</select></label>
+                    )}</select></label></div>
+            ${check(
+                    'Vínculo identificador (rombo doble)',
+                    'identifying',
+                    false,
+                    'name="identifying"'
+                    )}
+            <p class="field-hint">Junto al rombo, 1 indica uno y otro símbolo (N, M…) indica muchos.
+                En una binaria se ajusta el máximo de la otra rama.
+                En una ternaria se indica la cardinalidad por combinación.</p>
             ${[0, 1, 2].map(
                     index => `<fieldset data-third-participant="${index === 2}">
                         <legend>Participación ${index + 1}${index === 2 ? ' · sólo ternaria' : ''}</legend>
+                        <div class="parameter-fields">
                         <label>Entidad<select name="entity${index}">${options(
                                 entities.map( entity => [entity.id, entity.name] ),
                                 entities[Math.min( index, entities.length - 1 )].id
                                 )}</select></label>
-                        <label>Rol<input name="role${index}" value="${escapeHTML( `rol${index + 1}` )}"></label>
-                        <div class="parameter-fields">
+                        <label>Cardinalidad<input name="cardinality${index}"
+                            placeholder="${index === 2 ? 'Pendiente' : 'N'}"></label>
                         <label>Mínimo<input type="number" min="0" name="min${index}" value="0"></label>
                         <label>Máximo<input name="max${index}" value="N"></label>
-                        <label>Letra junto al rombo<select name="cardinality${index}">${options(
-                                [['', 'Automática'], ['1', '1'], ['N', 'N']],
-                                ''
-                                )}</select></label></div></fieldset>`
+                        <label>Rol<input name="role${index}" value="rol${index + 1}"></label>
+                        </div></fieldset>`
                     ).join( '' )}
             <p class="field-hint">Una entidad puede participar varias veces con roles distintos.
-                La relación se crea pendiente: añade sus atributos y elige después su clave.
-                En una binaria la letra automática es el máximo de la otra rama;
-                en una ternaria la letra de cada rama la decides tú.</p></div>`,
+                La relación se crea pendiente de su transformación en tablas.</p></div>`,
             values => {
                 const participations = Array.from(
                         {length: Number( values.get( 'degree' ) )},
@@ -708,19 +754,31 @@ export function showConceptualRelationshipDialog(
                             max: values.get( `max${index}` ).trim().toUpperCase() === 'N'
                                 ? null
                                 : Number( values.get( `max${index}` ) ),
-                            ...(values.get( 'degree' ) === '3' ? {cardinality: null} : {})
+                            cardinalityLabel: values.get( `cardinality${index}` ) || ''
                             })
                         );
                 const next = addConceptualRelationship(
                         state.model,
-                        {name: values.get( 'name' ).trim(), participations, translation: null}
+                        {
+                            name: values.get( 'name' ).trim(),
+                            participations,
+                            identifying: participations.length === 2 && values.has( 'identifying' )
+                            }
                         );
 
                 state.selectedId = next.conceptual.relationships.at( -1 ).id;
                 state.category = 'misc';
                 commit( next );
                 },
-            'Crear pendiente'
+            'Crear relación'
+            );
+
+    const form = document.querySelector( '#dialog form' );
+
+    // Wait for a complete maximum: the first digit of 10 must not erase a custom M.
+    form.addEventListener(
+            'change',
+            event => syncRelationshipFields( form, event.target )
             );
     }
 
@@ -757,6 +815,12 @@ export function showMaterializationDialog(
             item => item.ownerKind === 'relationship' && item.ownerId === relation.id
             );
     const key = relation.translation?.key;
+    const identifying = isIdentifyingLink( state.model, relation.id );
+    const child = relation.participations.find(
+            part => state.model.conceptual.entities.some(
+                    entity => entity.id === part.entityId && entity.weak
+                    )
+            ) || relation.participations.find( part => part.max === 1 );
     const contextIds = relation.translation?.cardinalityContextAttributeIds;
     const context = Array.isArray( contextIds )
         ? contextIds.length ? 'attributes' : 'global'
@@ -772,16 +836,17 @@ export function showMaterializationDialog(
                             ? [['foreign-key', 'FK binaria · elegir lado receptor']]
                             : [])
                         ],
-                    relation.translation?.kind || 'association'
+                    relation.translation?.kind || (identifying ? 'foreign-key' : 'association')
                     )}</select></label>
             ${relation.participations.length === 2 ? `<div data-translation-for="foreign-key"><label>Participación receptora de la FK<select name="childParticipationId">${options(
                     relation.participations.map( part => [part.id, part.role] ),
-                    relation.translation?.childParticipationId || relation.participations[0].id
+                    relation.translation?.childParticipationId
+                        || (identifying && child?.id) || relation.participations[0].id
                     )}</select></label>
                 ${check(
                         'Identificadora · incorpora la FK a la clave primaria de la tabla que referencia',
                         'identifying',
-                        relation.translation?.identifying || false,
+                        identifying,
                         'name="identifying"'
                         )}</div>` : ''}
             <div data-translation-for="association"><label>Tabla asociativa<input name="tableName" required
@@ -828,7 +893,7 @@ export function showMaterializationDialog(
                         ).join( '' ) || '<p>No hay atributos de contexto simples y requeridos.</p>'}</div>
                 <p class="field-hint">Cada rama «Uno» limita su valor por la combinación de
                     los otros roles y este contexto. Elegir período en la identidad no elige
-                    el contexto. «Varios» se configura por separado.</p></fieldset>` : ''}</div>
+                    el contexto. «Cardinalidad» se configura por separado.</p></fieldset>` : ''}</div>
             <p>¿Puede repetirse la misma combinación en otro período?
                 Añade primero ese atributo y selecciónalo si distingue la ocurrencia.</p>
             <p class="field-hint">No se supone que todas las claves participantes basten.

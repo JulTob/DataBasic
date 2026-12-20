@@ -75,7 +75,7 @@ export function ribbonContents( state ) {
             );
     const windows = ribbonGroup(
             'Mostrar u ocultar',
-            command( 'properties', 'Propiedades de la base de datos', 'panel-bottom', `class="ribbon-wide ${state.propertiesShown ? 'pressed' : ''}"` )
+            command( 'properties', 'Propiedades', 'panel-bottom', `class="ribbon-wide ${state.propertiesShown ? 'pressed' : ''}"` )
                 + command( 'display', 'Opciones de visualización', 'sliders-horizontal', 'class="ribbon-wide"' )
             );
     const history = ribbonGroup(
@@ -242,8 +242,8 @@ export function initialLayout( state ) {
         <div id="tool-hint" class="tool-hint" hidden></div></div>
         <div id="pane-splitter" class="pane-splitter" role="separator"
             aria-label="Cambiar altura de propiedades" aria-orientation="horizontal" tabindex="0"></div>
-        <section id="properties-pane" class="properties-pane" aria-label="Propiedades de la base de datos">
-            <div class="pane-heading"><span>Propiedades de la base de datos <span id="properties-name"></span></span>
+        <section id="properties-pane" class="properties-pane" aria-label="Propiedades">
+            <div class="pane-heading"><span>Propiedades <span id="properties-name"></span></span>
             <button data-action="properties" title="Ocultar propiedades" aria-label="Ocultar propiedades">${icon( 'x' )}</button></div>
             <div id="properties-body" class="properties-body"></div>
         </section></section></main>

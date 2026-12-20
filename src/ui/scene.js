@@ -875,7 +875,7 @@ function sceneParticipationEdge(
             });
         }
 
-    if (relationNode.relation.participations.length === 3 && letter === '1') {
+    if (relationNode.relation.participations.length === 3 && participation.cardinality === 'one') {
         const names = relationNode.cardinalityContextNames;
         let scope = 'Ámbito pendiente';
 

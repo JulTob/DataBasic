@@ -352,13 +352,18 @@ test( 'Ternaria GUI separa límites, identidad y contexto global o por período'
     await app.flushTimers();
     const relation = JSON.parse( app.saved() ).conceptual.relationships[0];
 
-    assert.match( app.element( '#properties-body' ).innerHTML, /Participación absoluta/ );
-    assert.match( app.element( '#properties-body' ).innerHTML, /Cardinalidad por combinación de los otros roles/ );
+    assert.match( app.element( '#properties-body' ).innerHTML, /Cardinalidad/ );
+    assert.deepEqual(
+            relation.participations.map( part => part.cardinality ),
+            [null, null, null]
+            );
+    assert.deepEqual( cardinalityLabels( app ), [null, null, null] );
 
     for (const [index, part] of relation.participations.entries()) {
         app.change(
-                {participation: part.id, field: 'cardinality'},
-                index === 0 ? 'one' : 'many'
+                {participation: part.id, field: 'cardinalityLabel'},
+                index === 0 ? '1' : 'N',
+                'text'
                 );
         }
 
@@ -901,7 +906,7 @@ test( 'Chen edita N:N entre tablas existentes y materializa una clave elegida', 
 
     assert.equal( saved.tables.length, original.tables.length );
     assert.equal( relation.translation, null );
-    assert.match( app.element( '#properties-body' ).innerHTML, /Participaciones, roles/ );
+    assert.match( app.element( '#properties-body' ).innerHTML, /data-field="cardinalityLabel"/ );
 
     await app.click({action: 'conceptual-attribute'});
     app.submit({
@@ -1531,7 +1536,130 @@ test( 'Comprobar el modelo muestra cada aviso pendiente una sola vez', async () 
     assert.equal( (html.match( /pendiente de estrategia/g ) || []).length, 1 );
     } );
 
-test( 'La letra junto al rombo se elige en el diálogo y se edita en Varios', async () => {
+function cardinalityLabels( app ) {
+    return diagramScene( JSON.parse( app.saved() ) ).edges
+        .filter( edge => edge.kind === 'participation' )
+        .map( edge => edge.labels.find(
+                label => label.purpose === 'cardinality'
+                )?.text ?? null );
+    }
+
+async function hotelRelationship( {weak = true, identifying = false} = {} ) {
+    let model = setDiagramMode( emptyDocument( 'course' ), 'chen' );
+
+    model = addConceptualEntity( model, {name: 'Hotel'} );
+    model = addConceptualEntity( model, {name: 'Habitacion', weak} );
+    const [hotel, room] = model.conceptual.entities;
+    const app = await applicationHarness( 500, JSON.stringify( model ) );
+
+    await app.click({action: 'conceptual-relationship'});
+    app.submit({
+        name: 'Contiene',
+        degree: '2',
+        entity0: hotel.id,
+        role0: 'hotel',
+        min0: '0',
+        max0: '1',
+        cardinality0: '1',
+        entity1: room.id,
+        role1: 'habitacion',
+        min1: '1',
+        max1: 'N',
+        cardinality1: 'M',
+        ...(identifying ? {identifying: 'on'} : {})
+        });
+    await app.flushTimers();
+
+    return app;
+    }
+
+test( 'La cardinalidad binaria ajusta el máximo opuesto y respeta los mínimos', async () => {
+    const app = await hotelRelationship();
+    const created = JSON.parse( app.saved() );
+    const [hotel, room] = created.conceptual.relationships[0].participations;
+
+    assert.deepEqual( cardinalityLabels( app ), ['1', 'M'] );
+    assert.deepEqual( [hotel.min, hotel.max], [0, null] );
+    assert.deepEqual( [room.min, room.max], [1, 1] );
+
+    app.change( {participation: hotel.id, field: 'cardinalityLabel'}, 'N', 'text' );
+    await app.flushTimers();
+    const changed = JSON.parse( app.saved() ).conceptual.relationships[0];
+
+    assert.equal( changed.participations[1].max, null );
+    assert.deepEqual( cardinalityLabels( app ), ['N', 'M'] );
+
+    app.change( {participation: hotel.id, field: 'max'}, '1', 'text' );
+    await app.flushTimers();
+    assert.deepEqual( cardinalityLabels( app ), ['N', '1'] );
+
+    await app.click({action: 'undo'});
+    await app.flushTimers();
+    assert.deepEqual( JSON.parse( app.saved() ).conceptual.relationships[0], changed );
+    } );
+
+test( 'El símbolo se escapa en el panel y el dibujo y se recupera al abrir', async () => {
+    const app = await hotelRelationship();
+    const relation = JSON.parse( app.saved() ).conceptual.relationships[0];
+    const [hotel, room] = relation.participations;
+
+    app.change( {participation: hotel.id, field: 'max'}, '10', 'text' );
+    app.change( {participation: room.id, field: 'cardinalityLabel'}, '<', 'text' );
+    await app.click({action: 'save'});
+    const reopened = await applicationHarness( 500, await app.downloads.at( -1 ).text() );
+
+    const restored = JSON.parse( reopened.saved() );
+    const diamond = diagramScene( restored ).nodes.find( node => node.ref.id === relation.id );
+
+    reopened.pointer( 'pointerdown', diamond.ref, diamond );
+    reopened.pointer( 'pointerup', diamond.ref, diamond );
+    assert.deepEqual( cardinalityLabels( reopened ), ['1', '<'] );
+    assert.equal( restored.conceptual.relationships[0].participations[0].max, 10 );
+    assert.match( reopened.element( '#properties-body' ).innerHTML, /value="&lt;"/ );
+    assert.match( reopened.element( '#viewport' ).innerHTML, />&lt;<\/text>/ );
+    } );
+
+test( 'Cardinalidad permite poner y quitar el rombo doble sin materializar tablas', async () => {
+    const app = await hotelRelationship();
+    const created = JSON.parse( app.saved() );
+    const viewport = app.element( '#viewport' );
+
+    assert.match( app.element( '#properties-body' ).innerHTML, /data-field="identifying"/ );
+    assert.match( viewport.innerHTML, /chen-relation[^>]*data-identifying="false"/ );
+
+    for (const enabled of [true, false]) {
+        app.change( {field: 'identifying'}, enabled, 'checkbox' );
+        await app.flushTimers();
+        const saved = JSON.parse( app.saved() );
+        const [hotel, room] = saved.conceptual.entities;
+        const link = saved.conceptual.relationships[0];
+
+        assert.ok( viewport.innerHTML.includes( `data-identifying="${enabled}"` ) );
+        assert.equal( room.translation?.relationshipId === link.id, enabled );
+        if (enabled) {
+            assert.equal( room.ownerEntityId, hotel.id );
+            }
+
+        assert.equal( link.translation, null );
+        assert.deepEqual( saved.tables, created.tables );
+        assert.deepEqual( saved.relationships, created.relationships );
+        }
+    } );
+
+test( 'Se puede dibujar un rombo doble pendiente sin inventar una entidad débil', async () => {
+    const app = await hotelRelationship( {weak: false, identifying: true} );
+    const saved = JSON.parse( app.saved() );
+    const reopened = await applicationHarness( 500, app.saved() );
+
+    assert.match(
+            reopened.element( '#viewport' ).innerHTML,
+            /chen-relation[^>]*data-identifying="true"/
+            );
+    assert.ok( saved.conceptual.entities.every( entity => !entity.weak ) );
+    assert.equal( saved.relationships.length, 0 );
+    } );
+
+test( 'Una ternaria conserva la cardinalidad por combinación al crearla y editarla', async () => {
     let initial = emptyDocument( 'course' );
 
     for (const name of ['Tecnico', 'Equipo', 'Proyecto']) {
@@ -1548,30 +1676,27 @@ test( 'La letra junto al rombo se elige en el diálogo y se edita en Varios', as
         name: 'UsoMensual', degree: '3',
         entity0: first, role0: 'operador', min0: '0', max0: 'N',
         entity1: second, role1: 'recurso', min1: '1', max1: 'N',
-        entity2: third, role2: 'contexto', min2: '0', max2: '1'
+        entity2: third, role2: 'contexto', min2: '0', max2: '1',
+        cardinality0: '1',
+        cardinality1: 'Ω',
+        cardinality2: ''
         });
     await app.flushTimers();
 
-    const relation = JSON.parse( app.saved() ).conceptual.relationships[0];
-    const letters = () => diagramScene( JSON.parse( app.saved() ) ).edges
-        .filter( edge => edge.kind === 'participation' )
-        .map( edge => edge.labels.find(
-                label => label.purpose === 'cardinality'
-                )?.text ?? null );
+    const roles = JSON.parse( app.saved() ).conceptual.relationships[0].participations;
+    const target = {participation: roles[1].id, field: 'cardinalityLabel'};
 
-    // Undecided ternary: no letter yet; Varios decides the combination cardinality.
-    assert.deepEqual( relation.participations.map( part => part.cardinality ), [null, null, null] );
-    assert.deepEqual( letters(), [null, null, null] );
-    assert.match( app.element( '#properties-body' ).innerHTML, /Cardinalidad por combinación/ );
+    assert.deepEqual( roles.map( part => part.cardinality ), ['one', 'many', null] );
+    assert.deepEqual( roles.map( part => part.max ), [null, null, 1] );
+    assert.deepEqual( cardinalityLabels( app ), ['1', 'Ω', null] );
 
-    app.change({participation: relation.participations[1].id, field: 'cardinality'}, 'one');
+    app.change( target, '1', 'text' );
     await app.flushTimers();
-    assert.equal( JSON.parse( app.saved() ).conceptual.relationships[0].participations[1].cardinality, 'one' );
-    assert.deepEqual( letters(), [null, '1', null] );
+    assert.deepEqual( cardinalityLabels( app ), ['1', '1', null] );
 
-    app.change({participation: relation.participations[1].id, field: 'cardinality'}, '');
+    app.change( target, '', 'text' );
     await app.flushTimers();
-    assert.equal( JSON.parse( app.saved() ).conceptual.relationships[0].participations[1].cardinality, null );
+    assert.deepEqual( cardinalityLabels( app ), ['1', null, null] );
     } );
 
 test( 'El diálogo y la memoria muestran el apartado de Access solo si hay avisos', async () => {

@@ -1340,8 +1340,7 @@ a {
     margin-left: 8px;
     }
 .parameter-fields,
-.choice-fields,
-.participation-list {
+.choice-fields {
     display: grid;
     grid-template-columns: repeat( auto-fit, minmax( 170px, 1fr ) );
     gap: 12px;
@@ -1356,6 +1355,23 @@ a {
 .dialog-fields select {
     width: 100%;
     }
+.relationship-dialog {
+    width: min( 680px, 81vw );
+    }
+.relationship-dialog .parameter-fields {
+    grid-template-columns: 1fr 1fr;
+    margin-block: 0;
+    }
+.relationship-dialog fieldset .parameter-fields {
+    grid-template-columns: 2fr 1.25fr 0.8fr 0.8fr 1.25fr;
+    }
+.relationship-dialog label,
+.relationship-dialog select {
+    min-width: 0;
+    }
+.relationship-dialog .field-hint {
+    margin-block: 0;
+    }
 .attribute-definition .parameter-fields {
     margin-block: 0;
     }
@@ -1368,17 +1384,32 @@ a {
     flex-wrap: wrap;
     column-gap: 20px;
     }
-.type-editor > label,
-.participation-list label {
+.type-editor > label {
     display: flex;
     flex-direction: column;
     gap: 5px;
     margin-bottom: 8px;
     }
-.participation-list input {
+.participation-list {
     width: 100%;
+    max-width: 860px;
+    table-layout: fixed;
+    border-spacing: 8px 6px;
+    margin-inline: -8px;
+    text-align: left;
     }
-.participation-list select {
+.participation-list th {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    }
+.participation-list thead th:nth-child(2) {
+    width: 30%;
+    }
+.participation-list thead th:nth-child(3),
+.participation-list thead th:nth-child(4) {
+    width: 13%;
+    }
+.participation-list input {
     min-width: 0;
     width: 100%;
     }

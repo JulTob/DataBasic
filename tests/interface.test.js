@@ -12,6 +12,7 @@ import {
     updateTable,
     updateConceptualAttribute,
     updateConceptualGeneralization,
+    updateConceptualRelationship,
     validType
     } from '../src/domain/model.js';
 import { renderProperties, typeFields } from '../src/ui/properties.js';
@@ -44,11 +45,13 @@ test( 'UI-01: la estructura mantiene cinta, formas, lienzo y propiedades inferio
         'Cinta de comandos',
         'Formas',
         'Lienzo del modelo de base de datos',
-        'Propiedades de la base de datos'
+        'aria-label="Propiedades"',
+        'Propiedades <span id="properties-name">'
         ]) {
         assert.ok( html.includes( label ) );
         }
 
+    assert.doesNotMatch( html, /Propiedades de la base de datos/ );
     assert.ok( html.indexOf( 'id="canvas"' ) < html.indexOf( 'id="properties-pane"' ) );
     } );
 
@@ -274,8 +277,10 @@ test( 'Una N:N pendiente muestra roles y acceso a materialización sin fingir FK
 
     const roles = renderProperties( state.model, state );
 
-    assert.match( roles, /Varios/ );
+    assert.match( roles, /data-category="misc"[^>]*>Cardinalidad</ );
+    assert.doesNotMatch( roles, /Varios|Letra junto al rombo/ );
     assert.match( roles, /Participaciones, roles y límites/ );
+    assert.match( roles, /data-field="identifying"\s*>\s*Vínculo identificador \(rombo doble\)/ );
     assert.match( roles, /value="lector"/ );
     assert.match( roles, /value="N"/ );
 
@@ -286,7 +291,7 @@ test( 'Una N:N pendiente muestra roles y acceso a materialización sin fingir FK
     assert.match( translation, /data-action="materialize"/ );
     } );
 
-test( 'Varios ofrece la letra junto al rombo por rama, automática o elegida', () => {
+test( 'Cardinalidad muestra el máximo opuesto y protege las claves materializadas', () => {
     const state = interfaceState();
 
     state.model = addConceptualRelationship(
@@ -295,7 +300,7 @@ test( 'Varios ofrece la letra junto al rombo por rama, automática o elegida', (
                 name: 'Lectura',
                 participations: [
                     {entityId: state.model.tables[0].id, role: 'lector', min: 0, max: null},
-                    {entityId: state.model.tables[2].id, role: 'obra', min: 1, max: 1}
+                    {entityId: state.model.tables[1].id, role: 'préstamo', min: 1, max: 1}
                     ],
                 translation: null
                 }
@@ -305,12 +310,43 @@ test( 'Varios ofrece la letra junto al rombo por rama, automática o elegida', (
 
     const html = renderProperties( state.model, state );
 
-    // A binary shows the derived letter per branch and no combination selector.
-    assert.equal( (html.match( /Letra junto al rombo: /g ) || []).length, 2 );
-    assert.match( html, /Letra junto al rombo: 1/, 'lector: el máximo de obra es 1' );
-    assert.match( html, /Letra junto al rombo: N/, 'obra: el máximo de lector es N' );
+    const symbols = [...html.matchAll( /data-field="cardinalityLabel"\s+value="([^"]*)"/g )];
+
+    assert.deepEqual( symbols.map( match => match[1] ), ['1', 'N'] );
     assert.match( html, /máximo de la otra rama/ );
     assert.doesNotMatch( html, /data-field="cardinality"/ );
+
+    const relation = state.model.conceptual.relationships.at( -1 );
+
+    state.model = updateConceptualRelationship( state.model, relation.id, {
+        translation: {
+            kind: 'foreign-key',
+            childParticipationId: relation.participations[1].id,
+            identifying: true
+            }
+        });
+    const materialized = renderProperties( state.model, state );
+
+    assert.match( materialized, /data-field="identifying" checked disabled/ );
+    assert.match( materialized, /Consulta Correspondencias/ );
+    } );
+
+test( 'Cardinalidad ternaria ofrece un símbolo por combinación y permite dejarlo pendiente', () => {
+    const state = interfaceState();
+
+    state.model = addConceptualRelationship( setDiagramMode( state.model, 'chen' ), {
+        name: 'Lectura',
+        participations: state.model.tables.map(
+                table => ({entityId: table.id, cardinality: null})
+                )
+        });
+    state.selectedId = state.model.conceptual.relationships.at( -1 ).id;
+    state.category = 'misc';
+    const html = renderProperties( state.model, state );
+
+    assert.equal( (html.match( /placeholder="Pendiente"/g ) || []).length, 3 );
+    assert.match( html, /Cardinalidad por combinación/ );
+    assert.doesNotMatch( html, /data-field="identifying"|data-field="cardinality"/ );
     } );
 
 test( 'La categoría Supuestos lista las entradas del elemento y permite añadir', () => {

@@ -667,6 +667,36 @@ test( 'La letra de cardinalidad se deduce en binarias y se elige en ternarias', 
     assert.equal( ternary.conceptual.relationships[0].participations[0].cardinality, undefined, 'la original no cambia' );
     } );
 
+test( 'La cardinalidad admite un símbolo Unicode y rechaza cambios incompatibles', () => {
+    const model = pendingRelation( 2 );
+    const relation = model.conceptual.relationships[0];
+    const [first, second] = relation.participations;
+    const limited = domain.updateConceptualParticipation(
+            model,
+            relation.id,
+            second.id,
+            {min: 2, max: 10}
+            );
+    const edit = cardinalityLabel => domain.updateConceptualParticipation(
+            limited,
+            relation.id,
+            first.id,
+            {cardinalityLabel}
+            );
+
+    assert.throws( () => edit( '1' ), /mínimo de la otra rama/ );
+    assert.throws( () => edit( 'NM' ), /un solo carácter/ );
+
+    const restored = parseDocument( serializeDocument( edit( '☀️' ) ) );
+    const parts = restored.conceptual.relationships[0].participations;
+
+    assert.equal( parts[0].cardinalityLabel, '☀️' );
+    assert.equal( parts[1].max, 10 );
+    parts[1].max = 1;
+    parts[1].min = 1;
+    assert.throws( () => parseDocument( JSON.stringify( restored ) ), /símbolo de cardinalidad/ );
+    } );
+
 test( 'Un formato 2 anterior sin letras abre y deduce la letra automática', () => {
     const legacy = JSON.parse( serializeDocument( pendingRelation( 2 ) ) );
 

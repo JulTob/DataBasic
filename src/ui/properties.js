@@ -9,6 +9,7 @@ import {
     parseDataType,
     getConceptualProjection,
     conceptualStatus,
+    isIdentifyingLink,
     participationCardinalityLetter,
     documentAssumptions,
     assumptionKindLabel
@@ -700,6 +701,79 @@ function attributeDefinition(
         ${conceptualMaterializationSummary( model, attribute.id )}</div>`;
     }
 
+function participationRow(
+        entities,
+        relation,
+        part
+        ) {
+    const entity = entities.find( item => item.id === part.entityId );
+    const name = escapeHTML( entity?.name || part.entityId );
+    const symbol = participationCardinalityLetter( relation, part );
+    const placeholder = relation.participations.length === 2 ? 'Automática' : 'Pendiente';
+
+    return `<tr>
+        <th scope="row">${name}</th>
+        <td><input aria-label="Cardinalidad (junto al rombo) · ${name}"
+            data-participation="${part.id}" data-field="cardinalityLabel"
+            value="${escapeHTML( symbol || '' )}" placeholder="${placeholder}"></td>
+        <td><input aria-label="Mínimo · ${name}" type="number" min="0"
+            data-participation="${part.id}" data-field="min" value="${part.min}"></td>
+        <td><input aria-label="Máximo · ${name}" title="N indica muchos"
+            data-participation="${part.id}" data-field="max" value="${part.max ?? 'N'}"></td>
+        <td><input aria-label="Rol · ${name}" data-participation="${part.id}"
+            data-field="role" value="${escapeHTML( part.role )}"></td>
+        </tr>`;
+    }
+
+function relationshipCardinalityPanel(
+        model,
+        relation
+        ) {
+    const entities = getConceptualProjection( model ).entities;
+    const binary = relation.participations.length === 2;
+    const identifying = binary ? check(
+            'Vínculo identificador (rombo doble)',
+            'identifying',
+            isIdentifyingLink( model, relation.id ),
+            relation.translation ? 'disabled' : ''
+            ) : '';
+    const hint = binary
+        ? 'El símbolo ajusta el máximo de la otra rama. Borra el símbolo para usar el automático.'
+        : 'Cardinalidad por combinación de los otros roles. Deja el símbolo en blanco si está pendiente.';
+
+    return `${identifying}
+        ${binary && relation.translation
+            ? '<span class="field-hint">Relación ya materializada. Consulta Correspondencias.</span>'
+            : ''}
+        <table class="participation-list" aria-label="Participaciones, roles y límites">
+            <thead><tr>
+                <th scope="col">Entidad</th>
+                <th scope="col">Cardinalidad (junto al rombo)</th>
+                <th scope="col">Mínimo</th>
+                <th scope="col">Máximo</th>
+                <th scope="col">Rol</th>
+            </tr></thead>
+            <tbody>${relation.participations.map(
+                    part => participationRow( entities, relation, part )
+                    ).join( '' )}</tbody>
+        </table>
+        <p class="field-hint">El par (mínimo, máximo) va junto a la entidad.
+            Junto al rombo, 1 indica uno y cualquier otro símbolo (N, M…) indica muchos.
+            ${hint}</p>`;
+    }
+
+export function conceptualMessages(
+        statuses,
+        id
+        ) {
+    return statuses.filter( status => status.elementId === id ).map(
+            status => `<p class="pending-message"><strong>${status.code === 'pending'
+                ? 'Pendiente'
+                : status.code === 'documentary' ? 'Documental' : 'Aviso'}:</strong>
+                ${escapeHTML( status.message )}</p>`
+            ).join( '' );
+    }
+
 function nativeProperties(
         model,
         state
@@ -718,16 +792,13 @@ function nativeProperties(
     const categories = [
         ['definition', 'Definición'],
         ...(entity || relation ? [['attributes', 'Atributos']] : []),
-        ...(relation ? [['misc', 'Varios'], ['translation', 'Correspondencias']] : []),
+        ...(relation ? [['misc', 'Cardinalidad'], ['translation', 'Correspondencias']] : []),
         ['assumptions', 'Supuestos'],
         ['notes', 'Notas']
         ];
     const category = categories.some( entry => entry[0] === state.category )
         ? state.category
         : 'definition';
-    const statuses = conceptualStatus( model ).filter(
-            status => status.elementId === item.id
-            );
     let content = '';
 
     if (category === 'notes') {
@@ -741,43 +812,7 @@ function nativeProperties(
         content = conceptualAttributeList( model, item.id );
         }
     else if (relation && category === 'misc') {
-        const entities = getConceptualProjection( model ).entities;
-
-        content = `<h3>Participaciones, roles y límites</h3>
-            <p class="field-hint">Cada par se lee junto a su entidad:
-                cuántas ocurrencias de esta relación admite una ocurrencia de esa entidad.
-                La letra 1/N junto al rombo es la razón de cardinalidad de esa rama:
-                en una binaria es el máximo de la otra rama; en una ternaria es la
-                cardinalidad por combinación elegida más abajo.</p>
-            <h4>Participación absoluta</h4>
-            <div class="participation-list">${relation.participations.map(
-                    part => `<fieldset><legend>${escapeHTML( entities.find( entity => entity.id === part.entityId )?.name || part.entityId )}</legend>
-                        <label>Rol<input data-participation="${part.id}" data-field="role"
-                            value="${escapeHTML( part.role )}"></label>
-                        <label>Mínimo<input type="number" min="0" data-participation="${part.id}"
-                            data-field="min" value="${part.min}"></label>
-                        <label>Máximo<input data-participation="${part.id}" data-field="max"
-                            value="${part.max ?? 'N'}" title="N indica muchos"></label>
-                        ${relation.participations.length === 2
-                            ? `<p class="field-hint">Letra junto al rombo: ${participationCardinalityLetter( relation, part )}</p>`
-                            : ''}</fieldset>`
-                    ).join( '' )}</div>
-            ${relation.participations.length === 3 ? `<h4>Cardinalidad por combinación de los otros roles</h4>
-                <p class="field-hint">Para una combinación fija de los otros dos roles y el
-                    contexto elegido en Correspondencias, ¿cuántos valores admite este rol?</p>
-                <div class="participation-list">${relation.participations.map(
-                        part => `<label>${escapeHTML( part.role || 'Sin rol' )}
-                            <select data-participation="${part.id}" data-field="cardinality">${options(
-                                    [
-                                        ['', 'Desconocida · documental si es anterior'],
-                                        ['one', 'Uno · máximo por combinación'],
-                                        ['many', 'Muchos · sin ese máximo']
-                                        ],
-                                    part.cardinality || ''
-                                    )}</select></label>`
-                        ).join( '' )}</div>
-                <p class="field-hint">Estas decisiones no sustituyen los mínimos/máximos
-                    absolutos ni eligen la identidad de cada ocurrencia.</p>` : ''}`;
+        content = relationshipCardinalityPanel( model, relation );
         }
     else if (relation && category === 'translation') {
         content = `<p>${relation.translation
@@ -832,18 +867,16 @@ function nativeProperties(
             ${command( 'materialize', 'Elegir clave y materializar…', 'table-2' )}</div>`;
         }
 
+    const count = model.traces.filter( trace => trace.sourceId === item.id ).length;
+    const provenance = `<p class="provenance">Conceptual nativo · ${count} correspondencias</p>`;
+
     return `<nav class="categories" aria-label="Categorías de propiedades">
         ${categories.map(
                 ([id, label]) => `<button data-category="${id}" aria-pressed="${id === category}"
                     class="${id === category ? 'active' : ''}">${label}</button>`
                 ).join( '' )}</nav><div class="property-content">
-        <p class="provenance">Conceptual nativo · ${model.traces.filter( trace => trace.sourceId === item.id ).length} correspondencias</p>
-        ${content}${statuses.map(
-                status => `<p class="pending-message"><strong>${status.code === 'pending'
-                    ? 'Pendiente'
-                    : status.code === 'documentary' ? 'Documental' : 'Aviso'}:</strong>
-                    ${escapeHTML( status.message )}</p>`
-                ).join( '' )}</div>`;
+        ${category === 'misc' ? content + provenance : provenance + content}
+        <div data-conceptual-messages>${conceptualMessages( conceptualStatus( model ), item.id )}</div></div>`;
     }
 
 function conceptualMaterializationSummary(

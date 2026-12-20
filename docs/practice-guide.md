@@ -125,7 +125,7 @@ _Situación._ Una persona puede estar habilitada para varios instrumentos y
 cada instrumento admitir varias personas. Sólo hay una habilitación por pareja.
 
 1. Abre __N:N con atributo__. En Chen selecciona `Habilitacion`.
-2. En __Varios__, comprueba los roles `persona` e `instrumento`, ambos `(0,N)`.
+2. En __Cardinalidad__, comprueba los roles `persona` e `instrumento`, ambos `(0,N)`.
 3. En __Atributos__, revisa `fechaAlta` de tipo DATE.
 4. En __Correspondencias → Elegir clave y materializar…__, revisa
    __Tabla asociativa · N:N / ternaria__, nombre `Habilitacion` y las claves
@@ -147,14 +147,13 @@ y un mismo instante, una persona utiliza como máximo un instrumento.
 `instante` usa DATE para respetar el perfil del curso; su precisión física
 necesita una decisión al llevarlo al motor de destino.
 
-1. Abre __Ternaria pendiente__. Selecciona `Utiliza` → __Varios__.
-2. Conserva __Participación absoluta__ `(0,N)` en las tres ramas: una persona,
+1. Abre __Ternaria pendiente__. Selecciona `Utiliza` → __Cardinalidad__.
+2. Conserva los límites `(0,N)` en las tres ramas. Una persona,
    instrumento o sesión puede participar muchas veces a lo largo del ejercicio.
-3. En __Cardinalidad por combinación de los otros roles__, elige
-   __Uno · máximo por combinación__ para `instrumento`; elige
-   __Muchos · sin ese máximo__ para `persona` y `sesion`. Esa elección es la
-   letra `1` o `N` de cada rama de la ternaria en la figura de la práctica;
-   mientras no se decide, la rama no muestra letra.
+3. En la columna __Cardinalidad (junto al rombo)__, escribe `1` para
+   `instrumento` y `N` para `persona` y `sesion`. Cada símbolo indica la
+   cardinalidad por combinación de los otros dos roles. Puedes dejar
+   una casilla vacía mientras decides ese límite.
 4. En __Atributos__, comprueba `instante` DATE requerido y `minutos`
    NUMBER(4,0) requerido con mínimo 1.
 5. En __Correspondencias → Elegir clave y materializar…__, elige tabla
@@ -248,7 +247,7 @@ existir en instrumentos distintos.
    `Puerto` se dibuja con rectángulo doble y `Contiene` con rombo doble, la
    grafía del vínculo identificador de los apuntes.
 2. En sus __Atributos__, `numero` es clave parcial requerida.
-3. En `Contiene` → __Varios__, Instrumento tiene `(0,N)` y Puerto `(1,1)`.
+3. En `Contiene` → __Cardinalidad__, Instrumento tiene `(0,N)` y Puerto `(1,1)`.
 4. En __Correspondencias__, comprueba FK binaria, receptor Puerto e
    __Identificadora · incorpora la FK a la clave hija__.
 5. En Relacional, compara PK/FK con el SQL y guarda/reabre.
@@ -275,7 +274,7 @@ la antigüedad se explica desde fechaAlta; las personas orientan a otras persona
 4. En Instrumento, `antiguedad` es derivado con regla conservada y política
    __Derivado · omitir columna__. No aparece en SQL. En una copia, elige
    __Derivado · almacenar valor sin calcularlo__ y comprueba la columna.
-5. Selecciona `Orienta` → __Varios__: Persona aparece con roles `orientador`
+5. Selecciona `Orienta` → __Cardinalidad__. Persona aparece con roles `orientador`
    y `orientado`, con participaciones distintas. En Relacional, Orientacion
    tiene dos FKs distintas a Persona y PK conjunta.
 

@@ -8,7 +8,7 @@
  * columns:Column[], notes:string, definition:string,
  * indexes:{id:string,name:string,columns:string[],unique:boolean}[]}} Entity
  * @typedef {{id:string,entityId:string,role:string,min:number,max:number|null,
- * cardinality?:'one'|'many'|null}} Participation
+ * cardinality?:'one'|'many'|null,cardinalityLabel?:string}} Participation
  * @typedef {{id:string,parentId:string,childId:string,name:string,
  * forward:string,inverse:string,cardinality:string,identifying:boolean,
  * optional:boolean,onDelete:string,onUpdate:string,
@@ -1685,6 +1685,14 @@ function validateDocumentShape( model ) {
         for (const relation of model.conceptual.relationships) {
             list( relation.participations, 3, 'Participaciones' );
 
+            if ('identifying' in relation) {
+                flag( relation, 'identifying' );
+                demand(
+                        !relation.translation && relation.participations.length === 2,
+                        'El rombo doble independiente requiere una relación binaria pendiente.'
+                        );
+                }
+
             for (const part of relation.participations) {
                 identify( part );
                 text( part, 'entityId', 100 );
@@ -1694,6 +1702,14 @@ function validateDocumentShape( model ) {
                             || ['one', 'many'].includes( part.cardinality ),
                         'Cardinalidad por combinación no válida.'
                         );
+                if ('cardinalityLabel' in part) {
+                    demand(
+                            validCardinalitySymbol( part.cardinalityLabel )
+                                && part.cardinalityLabel !== '1'
+                                && participationCardinalityLetter( relation, part ) === part.cardinalityLabel,
+                            'El símbolo de cardinalidad debe ser un carácter compatible con la rama.'
+                            );
+                    }
                 demand(
                         Number.isSafeInteger( part.min ) && part.min >= 0
                             && (part.max === null
@@ -3128,6 +3144,18 @@ export function addConceptualRelationship(
                     translation: structuredClone( definition.translation ?? null )
                     };
 
+                for (const [index, part] of relation.participations.entries()) {
+                    const label = definition.participations[index].cardinalityLabel;
+
+                    if (label !== undefined) {
+                        setCardinalitySymbol( relation, part, label );
+                        }
+                    }
+
+                if (definition.identifying) {
+                    setPendingIdentifyingLink( next, relation, true );
+                    }
+
                 next.conceptual.relationships.push( relation );
                 materializeConceptualRelationship( next, relation );
                 }
@@ -3151,7 +3179,17 @@ export function updateConceptualRelationship(
                             );
                     }
 
-                applyDomainPatch( relation, patch, ['name', 'notes', 'translation', 'color'] );
+                const {identifying, ...properties} = patch;
+
+                if (identifying !== undefined) {
+                    setPendingIdentifyingLink( next, relation, identifying );
+                    }
+
+                if (patch.translation) {
+                    delete relation.identifying;
+                    }
+
+                applyDomainPatch( relation, properties, ['name', 'notes', 'translation', 'color'] );
                 materializeConceptualRelationship( next, relation );
                 }
             );
@@ -3173,14 +3211,78 @@ export function updateConceptualParticipation(
                     throw new Error( 'La participación Chen ya no existe.' );
                     }
 
-                applyDomainPatch( part, patch, ['role', 'min', 'max', 'cardinality'] );
+                const {cardinalityLabel, ...properties} = patch;
+
+                applyDomainPatch( part, properties, ['role', 'min', 'max', 'cardinality'] );
+                if (cardinalityLabel !== undefined) {
+                    setCardinalitySymbol( relation, part, cardinalityLabel );
+                    }
+
+                if ('max' in patch && part.max === 1 && relation.participations.length === 2) {
+                    const opposite = relation.participations.find( item => item !== part );
+
+                    delete opposite.cardinalityLabel;
+                    }
+
+                if ('cardinality' in patch && part.cardinality !== 'many') {
+                    delete part.cardinalityLabel;
+                    }
+
                 materializeConceptualRelationship( next, relation );
                 }
             );
     }
 
+const cardinalitySegments = new Intl.Segmenter( 'es', {granularity: 'grapheme'} );
+
+function validCardinalitySymbol( value ) {
+    return typeof value === 'string'
+        && value.length <= 64
+        && !/[\p{Z}\p{Cc}\p{Cs}]/u.test( value )
+        && /[\p{L}\p{N}\p{P}\p{S}]/u.test( value )
+        && Array.from( cardinalitySegments.segment( value ) ).length === 1;
+    }
+
+/** A binary symbol constrains the opposite maximum. Keep specific limits such as 10. */
+function setCardinalitySymbol(
+        relation,
+        part,
+        value
+        ) {
+    const symbol = typeof value === 'string' ? value.trim().normalize() : null;
+
+    if (symbol !== '' && !validCardinalitySymbol( symbol )) {
+        throw new Error( 'Escribe un solo carácter de cardinalidad, por ejemplo 1, N o M.' );
+        }
+
+    if (relation.participations.length === 2) {
+        const opposite = relation.participations.find( item => item !== part );
+
+        if (symbol === '1') {
+            if (opposite.min > 1) {
+                throw new Error( 'Para indicar 1, reduce antes el mínimo de la otra rama.' );
+                }
+
+            opposite.max = 1;
+            }
+        else if (symbol && opposite.max === 1) {
+            opposite.max = null;
+            }
+        }
+    else {
+        part.cardinality = symbol === '1' ? 'one' : symbol ? 'many' : null;
+        }
+
+    if (symbol && symbol !== '1' && symbol !== 'N') {
+        part.cardinalityLabel = symbol;
+        }
+    else {
+        delete part.cardinalityLabel;
+        }
+    }
+
 /**
- * Course notation: the letter next to the diamond on a branch is the
+ * Course notation: the symbol next to the diamond on a branch is the
  * cardinality ratio of that branch. In a binary relationship it is the
  * maximum of the other participation. In a ternary it is the cardinality
  * per combination of the other roles chosen by the author ('one' or 'many');
@@ -3191,31 +3293,70 @@ export function participationCardinalityLetter(
         participation
         ) {
     const others = relation.participations.filter( item => item.id !== participation.id );
+    const many = participation.cardinalityLabel || 'N';
 
     if (others.length === 1) {
-        return others[0].max === 1 ? '1' : 'N';
+        return others[0].max === 1 ? '1' : many;
         }
 
     if (participation.cardinality === 'one') {
         return '1';
         }
 
-    return participation.cardinality === 'many' ? 'N' : null;
+    return participation.cardinality === 'many' ? many : null;
     }
 
-/** A weak entity's chosen link, or an identifying FK strategy, is an identifying link. */
+/** A pending diagram can mark the link before the author has chosen its weak entity. */
+function setPendingIdentifyingLink(
+        model,
+        relation,
+        enabled
+        ) {
+    if (relation.translation || relation.participations.length !== 2) {
+        throw new Error( 'El rombo se edita directamente en relaciones binarias pendientes.' );
+        }
+
+    const participants = relation.participations.map( part => part.entityId );
+    const weak = model.conceptual.entities.filter(
+            entity => entity.weak && participants.includes( entity.id )
+            );
+
+    if (!enabled) {
+        delete relation.identifying;
+        for (const entity of weak) {
+            if (entity.translation?.relationshipId === relation.id) {
+                entity.translation = null;
+                }
+            }
+        return;
+        }
+
+    const child = weak[0];
+    const ownerId = participants.find( id => id !== child?.id );
+
+    if (weak.length === 1 && ownerId
+        && (!child.ownerEntityId || child.ownerEntityId === ownerId)
+        && !child.translation?.relationshipId) {
+        child.ownerEntityId = ownerId;
+        child.translation = {kind: 'weak', relationshipId: relation.id};
+        return;
+        }
+
+    relation.identifying = true;
+    }
+
+/** A conceptual declaration or an identifying FK can establish the link. */
 export function isIdentifyingLink(
         model,
         relationshipId
         ) {
     const relation = model.conceptual?.relationships.find( item => item.id === relationshipId );
 
-    if (relation?.translation?.kind === 'foreign-key'
-        && relation.translation.identifying === true) {
-        return true;
+    if (relation?.translation?.kind === 'foreign-key') {
+        return relation.translation.identifying === true;
         }
 
-    return (model.conceptual?.entities || []).some(
+    return relation?.identifying === true || (model.conceptual?.entities || []).some(
             entity => entity.weak
                 && entity.translation?.kind === 'weak'
                 && entity.translation.relationshipId === relationshipId
@@ -4101,7 +4242,7 @@ export function conceptualStatus( model ) {
         else if (incomplete || needsContext && !Array.isArray( context )) {
             report(
                     'pending',
-                    `${relation.name}: elige cardinalidad one/many de cada rol y contexto global o temporal explícito para las ramas one.`,
+                    `${relation.name}: indica la cardinalidad de cada rol y elige un contexto global o temporal para las ramas con 1.`,
                     relation.id
                     );
             }

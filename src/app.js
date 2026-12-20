@@ -6,6 +6,7 @@ import {
     addConceptualEntity,
     conceptualStatus,
     getConceptualProjection,
+    participationCardinalityLetter,
     moveDiagramElement,
     removeConceptualElement,
     setDiagramMode,
@@ -78,6 +79,7 @@ import {
     } from './ui/layout.js';
 import {
     OTHER_TYPE_OPTION,
+    conceptualMessages,
     renderProperties
     } from './ui/properties.js';
 import {
@@ -222,10 +224,10 @@ function selectedNative() {
         ].find( item => item.id === state.selectedId );
     }
 
-function visibleDiagramArea() {
+function visibleDiagramArea( topInset = 100 ) {
     const bounds = canvas.getBoundingClientRect();
     const view = state.viewport;
-    const top = Math.min( 100, bounds.height / 3 );
+    const top = Math.min( topInset, bounds.height / 3 );
 
     return {
         x: (20 - view.x) / view.zoom,
@@ -235,20 +237,49 @@ function visibleDiagramArea() {
         };
     }
 
+function selectedNodeBounds() {
+    const scene = diagramScene( state.model );
+    const node = scene.nodes.find( item => item.ref.id === state.selectedId );
+
+    if (node?.kind !== 'chen-relationship') {
+        return node;
+        }
+
+    const boxes = [node];
+
+    for (const edge of scene.edges.filter( item => item.sourceId === node.id )) {
+        const label = edge.labels.find( item => item.purpose === 'cardinality' );
+
+        if (label) {
+            boxes.push( label.bounds );
+            }
+        }
+
+    const x = Math.min( ...boxes.map( box => box.x ) );
+    const y = Math.min( ...boxes.map( box => box.y ) );
+
+    return {
+        kind: node.kind,
+        x,
+        y,
+        width: Math.max( ...boxes.map( box => box.x + box.width ) ) - x,
+        height: Math.max( ...boxes.map( box => box.y + box.height ) ) - y
+        };
+    }
+
 function revealSelected() {
-    const node = diagramScene( state.model ).nodes.find(
-            item => item.ref.id === state.selectedId
-            );
+    const node = selectedNodeBounds();
 
     if (!node) {
         return;
         }
 
-    const area = visibleDiagramArea();
+    const diamond = node.kind === 'chen-relationship';
+    const area = visibleDiagramArea( diamond ? 15 : 100 );
     const view = state.viewport;
 
-    if (node.kind === 'attribute') {
-        // Keep the new oval above the floating practice and save labels.
+    if (diamond || node.kind === 'attribute') {
+        // Keep the selected shape above the floating practice and save labels.
         area.height -= 32 / view.zoom;
         }
 
@@ -383,6 +414,12 @@ function render( preserveEditors = false ) {
         if (explorerName) {
             explorerName.textContent = edited.name;
             }
+
+        const messages = document.querySelector( '[data-conceptual-messages]' );
+
+        if (messages) {
+            messages.innerHTML = conceptualMessages( statuses, edited.id );
+            }
         }
 
     if (preserveEditors && table) {
@@ -502,6 +539,9 @@ function selectElement(
 
     if (category) {
         state.category = category;
+        }
+    else if (state.model.conceptual.relationships.some( item => item.id === id )) {
+        state.category = 'misc';
         }
     else if (previousWasRelation !== nextIsRelation) {
         state.category = defaultCategory();
@@ -1002,7 +1042,13 @@ async function act(
             render();
             break;
         case 'conceptual-relationship':
-            showConceptualRelationshipDialog( state, commit );
+            showConceptualRelationshipDialog(
+                    state,
+                    next => {
+                        commit( next );
+                        revealSelected();
+                        }
+                    );
             break;
         case 'conceptual-attribute':
             createConceptualAttribute();
@@ -1300,6 +1346,33 @@ function attributeFieldPatch(
     return patch;
     }
 
+function participationValue(
+        field,
+        value
+        ) {
+    if (field === 'max' && String( value ).trim().toUpperCase() === 'N') {
+        return null;
+        }
+
+    return ['min', 'max'].includes( field ) ? Number( value ) : value;
+    }
+
+/** Update the paired fields without replacing the input that receives the next click. */
+function refreshCardinalityInputs( relation ) {
+    for (const input of document.querySelectorAll( '#properties-body input[data-participation]' )) {
+        const part = relation.participations.find(
+                item => item.id === input.dataset.participation
+                );
+
+        if (input.dataset.field === 'cardinalityLabel') {
+            input.value = participationCardinalityLetter( relation, part ) || '';
+            }
+        else if (input.dataset.field === 'max') {
+            input.value = part.max ?? 'N';
+            }
+        }
+    }
+
 function fieldChanged( target ) {
     if (target.dataset.view !== undefined) {
         changeRepresentation( target.value );
@@ -1366,18 +1439,15 @@ function fieldChanged( target ) {
         let next;
 
         if (target.dataset.participation) {
-            const parsed = field === 'max' && String( value ).trim().toUpperCase() === 'N'
-                ? null
-                : field === 'cardinality'
-                    ? value || null
-                    : field === 'role' ? value : Number( value );
-
             next = updateConceptualParticipation(
                     state.model,
                     native.id,
                     target.dataset.participation,
-                    {[field]: parsed}
+                    {[field]: participationValue( field, value )}
                     );
+            commit( next, true );
+            refreshCardinalityInputs( selectedNative() );
+            return;
             }
         else if (state.model.conceptual.entities.includes( native )) {
             next = updateConceptualEntity(
@@ -1890,7 +1960,7 @@ function keyboard( event ) {
     const editing = event.target.closest( 'input, textarea, select, [contenteditable]' );
 
     if (event.key === 'Enter' && !event.isComposing
-        && event.target.closest( '#properties-body input[data-field="name"]' )) {
+        && event.target.closest( '#properties-body input[data-field="name"], input[data-participation]' )) {
         event.preventDefault();
         event.target.blur();
         return;
@@ -2015,6 +2085,10 @@ document.addEventListener(
 document.querySelector( '#properties-body' ).addEventListener(
         'focusin',
         event => {
+            if (event.target.dataset?.field === 'cardinalityLabel') {
+                event.target.select();
+                }
+
             const row = event.target.closest( '[data-column-row]' );
 
             if (row) {
