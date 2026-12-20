@@ -38,6 +38,9 @@ for (const [source, build] of [
             assert.equal( dialog.open, false );
             clickNode( app, node );
             assert.equal( dialog.open, true );
+            assert.match( dialog.innerHTML, /id="dialog-title">Nombre</ );
+            assert.equal( dialog.innerHTML.match( />\s*Nombre\b/g ).length, 1 );
+            assert.match( dialog.innerHTML, /<input\b[^>]*aria-labelledby="dialog-title"/ );
             assert.ok( dialog.innerHTML.includes( `value="${node[key].name}"` ) );
             app.submit({name: `  ${name}  `});
             await app.flushTimers();

@@ -1785,10 +1785,11 @@ function renameDiagramNode( node ) {
         }
 
     openDialog(
-            'Cambiar nombre',
-            `<label class="dialog-fields">Nombre
+            'Nombre',
+            `<div class="dialog-fields">
                 <input name="name" required autofocus maxlength="160"
-                    value="${escapeHTML( item.name )}"></label>`,
+                    aria-labelledby="dialog-title"
+                    value="${escapeHTML( item.name )}"></div>`,
             values => {
                 const name = values.get( 'name' ).trim();
 
