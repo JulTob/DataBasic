@@ -29,7 +29,7 @@ import {
     options
     } from './html.js';
 
-/* ---------- the Tablas view: Access's design view vocabulary ---------- */
+/* ---------- the Tablas view: physical properties ---------- */
 
 /** Whether a property keeps its derived value or the author adjusted it. */
 function physicalState(
@@ -99,7 +99,7 @@ function accessFieldsGrid(
     return `<div class="property-grid-wrap"><table class="property-grid access-grid"><thead><tr>
         <th></th><th>Nombre del campo</th><th>Tipo de datos</th><th>Tamaño</th><th>Descripción</th><th></th>
         </tr></thead><tbody>${rows}</tbody></table>
-        ${rows ? '' : '<div class="no-fields">Añade columnas en la vista relacional; aquí se ven como campos de Access.</div>'}
+        ${rows ? '' : '<div class="no-fields">Añade columnas en la vista Relacional para ver sus campos aquí.</div>'}
         </div>`;
     }
 
@@ -152,7 +152,7 @@ function accessFieldsPanel(
     const field = table.columns.find( item => item.id === selectedColumnId );
 
     return `<div class="columns-panel access-fields">${accessFieldsGrid( model, table, selectedColumnId )}
-        ${field ? accessFieldProperties( model, table, field ) : '<p class="field-hint">Selecciona un campo para ver sus propiedades, como en la vista Diseño de Access.</p>'}</div>`;
+        ${field ? accessFieldProperties( model, table, field ) : '<p class="field-hint">Selecciona un campo para ver sus propiedades.</p>'}</div>`;
     }
 
 /** Hoja de datos: sample rows typed like in Access, with the rule each cell breaks. */
@@ -205,7 +205,7 @@ function datasheetPanel(
             : (rows.length ? '<p class="data-ok">Las filas cumplen obligatoriedad, tipos, dominios, claves y referencias.</p>' : '')}
         <p class="field-hint">Se comprueban: campos obligatorios, el formato del tipo (números, longitud, fechas
             AAAA-MM-DD), el dominio, la unicidad de la clave primaria, las claves alternativas y los índices únicos,
-            y que cada clave ajena exista en la tabla referenciada. Las filas viajan a Access con los tres archivos.</p></div>`;
+            y que cada clave ajena exista en la tabla referenciada.</p></div>`;
     }
 
 function accessTablePanel(
@@ -226,7 +226,7 @@ function accessTablePanel(
         ${text( 'Regla de validación de la tabla:', 'validationRule' )}
         ${text( 'Texto de validación:', 'validationText' )}
         <p class="field-hint">Clave principal: ${escapeHTML( keys )}. Índices: ${indexes.length ? escapeHTML( indexes.join( '; ' ) ) : 'ninguno'}.
-            Las claves y los índices se definen en Identificador principal e Índices de la vista relacional.</p>
+            La regla se guarda para la exportación. La hoja de datos no la evalúa.</p>
         ${physicalResetButton( 'table', table.id, definition.overridden )}</div>`;
     }
 
@@ -261,7 +261,7 @@ function accessRelationshipPanel(
                     )}</select>
             ${physicalState( definition.overridden, 'displayColumnId' )}</label>
         ${flag( 'Ocultar la columna clave', 'hideKey', composite || !definition.lookup ? 'disabled' : '' )}
-        ${composite ? '<p class="field-hint">Clave ajena compuesta: Access crea la relación directamente, sin campo de búsqueda.</p>' : ''}
+        ${composite ? '<p class="field-hint">Las claves ajenas compuestas se exportan sin campo de búsqueda.</p>' : ''}
         </fieldset>
         ${physicalResetButton( 'relationship', relation.id, definition.overridden )}</div>`;
     }
@@ -506,9 +506,9 @@ export function renderProperties(
     const categories = table
         ? [
             ...(access ? [
-                ['fields', 'Campos de Access'],
+                ['fields', 'Campos'],
                 ...(table.kind === 'entity' ? [['datasheet', 'Hoja de datos']] : []),
-                ['access-table', 'Tabla de Access']
+                ['access-table', 'Validación']
                 ] : []),
             ['definition', 'Definición'],
             ...(table.kind === 'view' ? [['query', 'Definición SQL']] : []),
@@ -518,7 +518,7 @@ export function renderProperties(
             ['notes', 'Notas']
             ]
         : [
-            ...(access ? [['access-relationship', 'Relación en Access']] : []),
+            ...(access ? [['access-relationship', 'Integridad y búsquedas']] : []),
             ['definition', 'Definición'],
             ['name', 'Nombre'],
             ['misc', 'Varios'],

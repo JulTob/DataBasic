@@ -192,7 +192,7 @@ function docxCover( report ) {
                 [['DNI', author.dni || ''], ['Nombre y apellidos', name]]
                 )
         + docxParagraph( 'Contenido: diagramas, diseño conceptual (entidades, relaciones y especializaciones), '
-            + 'supuestos semánticos, semántica perdida, esquema relacional y diseño físico en Access.' );
+            + 'supuestos semánticos, semántica perdida, esquema relacional y diseño físico.' );
     }
 
 function docxFigures( figures ) {

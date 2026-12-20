@@ -8,6 +8,7 @@ import {
     participationName
     } from '../domain/model.js';
 import {
+    ACCESS_COMPATIBILITY_HEADING,
     accessSchema,
     accessStatus
     } from '../domain/access.js';
@@ -388,7 +389,7 @@ function reportLostSemanticsSection( model ) {
     const access = accessStatus( model ).map( item => item.message );
 
     if (access.length) {
-        blocks.push( reportParagraph( 'Lo que Access expresa de otra manera:' ) );
+        blocks.push( reportParagraph( ACCESS_COMPATIBILITY_HEADING ) );
         blocks.push( reportList( access ) );
         }
 
@@ -443,10 +444,10 @@ function reportPhysicalSection( model ) {
                 + `${relation.lookup ? `; campo de búsqueda que muestra ${relation.displayColumn || relation.pairs[0].parentColumn}` : ''}.`
             );
 
-    blocks.push( reportParagraph( 'Relaciones en Access:' ) );
+    blocks.push( reportParagraph( 'Relaciones e integridad referencial' ) );
     blocks.push( relations.length ? reportList( relations ) : reportParagraph( 'Ninguna.' ) );
 
-    return {heading: 'Diseño físico en Access', blocks};
+    return {heading: 'Diseño físico', blocks};
     }
 
 /** The datasheets the author filled in, and what the rules say about them. */

@@ -25,7 +25,10 @@ import {
     updateColumn,
     validateDocument
     } from '../domain/model.js';
-import { accessStatus } from '../domain/access.js';
+import {
+    ACCESS_COMPATIBILITY_HEADING,
+    accessStatus
+    } from '../domain/access.js';
 import {
     deliveryChecklist,
     documentAuthor,
@@ -338,7 +341,7 @@ export function showDeliveryDialog( model ) {
                 <li><strong>LEEME.txt</strong> con los pasos para crear la base de datos .accdb, y el proyecto DataBasic.</li>
             </ul>
             <p>Para obtener el archivo .accdb directamente, usa la edición local con Java y Node.
-                El ZIP de tres archivos contiene la memoria Word, el dibujo VDX y la base Access.</p>
+                El ZIP de tres archivos contiene la memoria Word, el dibujo VDX y la base de datos .accdb.</p>
             <div class="dialog-actions">
                 ${localAccessAvailable()
                     ? command( 'download-course-package', 'Word, VDX y ACCDB (.zip)', 'package', 'class="primary-button"' )
@@ -385,7 +388,7 @@ export function showHelp() {
                 No se afirma contar con autorización de Microsoft.
                 Visio es una marca de Microsoft.</p>
             <p><strong>Cuatro vistas de un documento.</strong> Diagrama contiene el modelo de Chen.
-                Relacional presenta sus claves y relaciones. Tablas muestra los campos y las filas como en Access.
+                Relacional presenta sus claves y relaciones. En Tablas puedes editar campos y filas.
                 En Consultas se ejecutan fórmulas de álgebra y consultas SQL de lectura con SQLite.</p>
             <p>En la biblioteca, abre Enunciado para diseñar el registro de usuarios.
                 Nuevo reto usa las tablas y filas actuales. En Familia de retos puedes elegir una operación.
@@ -426,27 +429,30 @@ export function showHelp() {
                 el documento (.docx) con los diagramas, las tablas de atributos y relaciones, los
                 supuestos y las restricciones que el relacional no impone.
                 Archivo → Alumno guarda tu DNI, nombre y apellidos, y Archivo → Paquete de entrega
-                comprueba la práctica y descarga el .zip con la memoria, el Visio y los archivos de Access.
+                comprueba la práctica y descarga el .zip con la memoria, el dibujo y los archivos de exportación.
                 Archivo → Dibujo Visio descarga el diagrama relacional como dibujo .vdx,
                 el XML nativo de Visio 2010, con las tablas agrupadas y los conectores
                 pegados. En la edición local, Archivo → Plantilla Visio 2010 prepara la base y el asistente para crear un modelo con propiedades nativas en Visio Professional o Premium para Windows.</p>
-            <p><strong>Vista Tablas.</strong> El botón Tablas muestra las mismas tablas del relacional
-                como las verá Access: llave en la clave principal, tipos de Access y extremos 1 e ∞.
-                Las categorías Campos de Access, Tabla de Access y Relación en Access editan tipo y
-                tamaño, requerido, indexado, reglas y textos de validación, predeterminado, título,
-                integridad referencial, cascadas y campo de búsqueda. Todo se deriva del relacional;
-                lo que ajustes se marca como «ajustado» y Restablecer vuelve a derivarlo.</p>
-            <p><strong>Hoja de datos.</strong> En la vista Tablas, cada tabla tiene una Hoja de datos
-                donde escribir filas de ejemplo como en Access o Excel. DataBasic marca en rojo la
-                celda o la fila que incumple una regla: obligatorio, formato del tipo, dominio,
-                clave repetida o referencia a una fila que no existe. Las filas se guardan con el
-                documento, salen en la memoria y viajan a Access en los tres archivos.</p>
-            <p><strong>Access.</strong> Archivo → Access permite crear un .accdb en la edición local. También ofrece tres archivos que Access convierte en
-                la base de datos: un módulo VBA con DAO que la crea entera (tablas, propiedades,
-                claves, relaciones con integridad y cascadas, búsquedas), un SQL de Access de una
-                instrucción por consulta y un XML con esquema para Datos externos. Los tipos de
-                Access se derivan de los relacionales; el diálogo lista lo que Access expresa de
-                otra manera, como SET NULL.</p>
+            <p><strong>Vista Tablas.</strong> Una llave señala la clave principal y los símbolos
+                1 e ∞ indican los extremos de una relación uno a varios. Selecciona una tabla o una
+                relación para ver sus propiedades.</p>
+            <ul>
+                <li><strong>Campos</strong> permite ajustar el tipo, tamaño, obligatoriedad,
+                    índice, valor predeterminado y regla de cada campo.</li>
+                <li><strong>Validación</strong> guarda la descripción de la tabla, su regla de
+                    validación y el mensaje de error para la exportación.</li>
+                <li><strong>Integridad y búsquedas</strong> permite configurar la integridad
+                    referencial, las cascadas y el campo de búsqueda de una relación.</li>
+            </ul>
+            <p>Restablecer recupera los valores derivados del modelo relacional.</p>
+            <p><strong>Hoja de datos.</strong> Escribe filas de ejemplo para comprobar los tipos,
+                campos obligatorios, dominios, claves y referencias. DataBasic marca los errores en rojo
+                y guarda las filas con el documento. La hoja no ejecuta las reglas personalizadas
+                de Validación. Las filas se incluyen en la memoria y en la exportación.</p>
+            <p><strong>Compatibilidad con Microsoft Access.</strong> En Archivo → Exportar →
+                Exportar a Access puedes descargar un módulo VBA con DAO, un script SQL o un XML
+                con esquema. La edición local también genera el archivo .accdb. El diálogo avisa
+                si alguna regla, como SET NULL, cambia al exportar.</p>
             <p><strong>Tipos del curso.</strong> El perfil del curso usa VARCHAR, CHAR,
                 NUMBER y DATE. En Columnas → Editar se eligen familia, parámetros,
                 predeterminado y dominio. El perfil general conserva tipos de documentos anteriores.</p>
@@ -1157,9 +1163,9 @@ export function showAccessDialog( model ) {
         ];
 
     openDialog(
-            'Base de datos Access',
+            'Exportar a Access',
             `<div class="access-routes">
-                <section class="access-route"><h3>Base de datos Access (.accdb)</h3>
+                <section class="access-route"><h3>Base de datos (.accdb)</h3>
                     ${localAccessAvailable()
                         ? command( 'download-accdb', 'Descargar base de datos', 'download' )
                         : '<p>Abre la edición local con npm start y Java 17 o posterior para generar el archivo en tu equipo.</p>'}
@@ -1170,7 +1176,7 @@ export function showAccessDialog( model ) {
                             ${command( route.action, 'Descargar', 'download' )}</section>`
                         ).join( '' )}
                 ${issues.length
-                    ? `<h3>Lo que Access expresa de otra manera</h3>
+                    ? `<h3>${ACCESS_COMPATIBILITY_HEADING}</h3>
                         <ul>${issues.map( item => `<li>${escapeHTML( item.message )}</li>` ).join( '' )}</ul>`
                     : ''}</div>`
             );

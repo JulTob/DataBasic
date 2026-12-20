@@ -304,15 +304,19 @@ cambiar de vista no cambia sus reglas.
    comprueba textos completos, roles y bordes sin recortes. Descarga
    __Archivo → Exportar → Dibujo Visio (.vdx)__ y abre el `.vdx` en Visio 2010: mueve una tabla y
    comprueba que el conector la sigue; el dibujo no trae la ventana
-   Propiedades de base de datos de Visio. Descarga __Archivo → Exportar → Base de datos Access →
-   Módulo VBA__, crea una base de datos en blanco en Access, importa el módulo
-   con Alt+F11 → Archivo → Importar archivo y ejecuta `CrearEsquema`; abre
-   Herramientas de base de datos → Relaciones y compara con el relacional.
-   El diálogo lista lo que Access expresa de otra manera. Antes, en la vista
-   __Tablas__, revisa campo a campo el tipo de Access, el tamaño, requerido,
-   indexado y la regla de validación, y en cada relación la integridad
-   referencial, las cascadas y el campo de búsqueda; ajusta lo que el curso
-   pida (por ejemplo Autonumeración en un identificador interno).
+   Propiedades de base de datos de Visio.
+   En __Tablas → Campos__, revisa el tipo, el tamaño, la obligatoriedad,
+   el indexado y la regla de cada campo. Si el enunciado lo pide, selecciona
+   Autonumeración para el identificador interno. En __Validación__, puedes
+   definir la regla de la tabla y su mensaje. La regla se guarda para exportarla
+   y la hoja de datos no la evalúa. Selecciona una relación y abre
+   __Integridad y búsquedas__ para revisar la integridad referencial, las
+   cascadas y el campo de búsqueda.
+   Abre __Archivo → Exportar → Exportar a Access__, revisa los avisos de
+   compatibilidad y descarga el __Módulo VBA con DAO (.bas)__. Crea una base
+   de datos en blanco en Access, importa el módulo con Alt+F11 → Archivo →
+   Importar archivo y ejecuta `CrearEsquema`. Abre Herramientas de base de
+   datos → Relaciones y compara con el relacional.
 7. Abre __Imprimir / PDF__. En la vista previa comprueba márgenes y que todas
    las formas quepan; guarda PDF si el navegador lo permite.
 8. Usa __Consultas → Herramientas → SQL del esquema__, revisa los comentarios documentales y descarga.

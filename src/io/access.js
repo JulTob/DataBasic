@@ -1,4 +1,5 @@
 import {
+    ACCESS_COMPATIBILITY_HEADING,
     accessSchema,
     requireExportableForAccess
     } from '../domain/access.js';
@@ -133,7 +134,7 @@ function vbaHeader( schema ) {
         ];
 
     if (schema.issues.length) {
-        lines.push( "' Avisos de DataBasic (lo que Access expresa de otra manera):" );
+        lines.push( `' ${ACCESS_COMPATIBILITY_HEADING}` );
         lines.push( ...schema.issues.map( issue => `'   - ${vbaComment( issue.message )}` ) );
         }
 

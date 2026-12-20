@@ -24,14 +24,14 @@ export async function requestLocalAccess( model ) {
             throw new Error( 'El servidor local no incluye el exportador. Inicia esta versión con npm start.' );
             }
 
-        throw new Error( await response.text() || 'El servidor no pudo crear la base Access.' );
+        throw new Error( await response.text() || 'El servidor no pudo crear el archivo .accdb.' );
         }
 
     const bytes = new Uint8Array( await response.arrayBuffer() );
     const signature = new TextDecoder().decode( bytes.subarray( 4, 19 ) );
 
     if (signature !== 'Standard ACE DB') {
-        throw new Error( 'El servidor no devolvió una base de datos Access.' );
+        throw new Error( 'El servidor no devolvió un archivo .accdb válido.' );
         }
 
     return bytes;

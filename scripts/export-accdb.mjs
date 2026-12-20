@@ -27,7 +27,7 @@ export async function exportAccdb( contents ) {
             if (error.code === 'ENOENT' || /UnsupportedClassVersionError|Unable to locate a Java Runtime/i.test( error.stderr || '' )) {
                 throw new Error( 'Instale Java 17 o posterior para generar el archivo ACCDB.' );
                 }
-            throw new Error( 'No se pudo generar la base de Access. ' + (error.stderr?.trim() || error.message) );
+            throw new Error( 'No se pudo generar el archivo .accdb. ' + (error.stderr?.trim() || error.message) );
             }
         return await readFile( database );
         }

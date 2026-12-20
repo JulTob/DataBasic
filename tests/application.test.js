@@ -1857,7 +1857,7 @@ test( 'El diálogo y la memoria muestran el apartado de Access solo si hay aviso
         const report = await app.downloads.at( -1 ).text();
 
         for (const text of [dialog, report]) {
-            assert.equal( text.includes( 'Lo que Access expresa de otra manera' ), needsReview );
+            assert.equal( text.includes( 'Avisos de compatibilidad con Microsoft Access' ), needsReview );
             assert.equal( text.includes( 'Socio: la regla de validación de tabla se copia del CHECK' ), needsReview );
             assert.doesNotMatch( text, /equivalente directo en Access/ );
             }
@@ -1908,6 +1908,7 @@ test( 'El diálogo de supuesto guarda, edita y elimina; la memoria se descarga',
     assert.match( await app.downloads.at( -1 ).text(), /Type="Group"/ );
 
     await app.click({action: 'access'});
+    assert.match( app.element( '#dialog' ).innerHTML, /id="dialog-title">Exportar a Access</ );
     assert.match( app.element( '#dialog' ).innerHTML, /Módulo VBA con DAO/ );
     await app.click({action: 'download-access-vba'});
     assert.match( app.element( 'download' ).download, /\.access\.bas$/ );

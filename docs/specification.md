@@ -214,14 +214,17 @@ el `.vdx` pero ya no lo guardan.
 
 ## Capa física y archivos para Access
 
-La capa física describe el modelo relacional con el vocabulario de la vista
-Diseño de tabla de Access: tipo de datos (Texto corto, Texto largo, Número con
+Las rutas y etiquetas de esta sección y de **Vista Tablas** corresponden a
+DataBasic 0.6.10.
+
+La capa física describe los campos y las relaciones de cada tabla.
+Cada campo tiene un tipo de datos (Texto corto, Texto largo, Número con
 su tamaño Byte/Entero/Entero largo/Simple/Doble/Decimal, Fecha/Hora, Moneda,
 Autonumeración, Sí/No, Objeto OLE, Hipervínculo), tamaño, posiciones
 decimales, requerido, permitir longitud cero, indexado, regla y texto de
-validación, valor predeterminado, título, descripción y formato; y, por
-relación, exigir integridad referencial, actualizar y eliminar en cascada y el
-campo de búsqueda (tabla referenciada, columna mostrada, clave oculta).
+validación, valor predeterminado, título, descripción y formato. En cada
+relación se configuran la integridad referencial, la actualización y eliminación
+en cascada y el campo de búsqueda (tabla referenciada, columna mostrada, clave oculta).
 
 **Todo se deriva** del relacional: VARCHAR(n)/CHAR(n) son Texto corto de
 tamaño n (Texto largo por encima de 255), NUMBER sin parámetros es Entero
@@ -250,9 +253,8 @@ Doble, los textos de más de 255 caracteres como Texto largo, las claves ajenas
 compuestas sin campo de búsqueda y las vistas como consultas guardadas por
 revisar.
 
-**Archivo → Access** ofrece tres archivos sobre la misma capa física, porque
-Access no abre ningún formato de archivo que lleve las relaciones y su `.accdb`
-no puede escribirse desde el navegador:
+**Archivo → Exportar → Exportar a Access** ofrece tres archivos para
+recrear la base de datos en Microsoft Access desde la edición web.
 
 - **Módulo VBA con DAO** (`.bas`): en una base de datos en blanco, Alt+F11 →
   Archivo → Importar archivo y ejecutar `CrearEsquema`. Crea las tablas con
@@ -277,28 +279,32 @@ contenido, y su apertura real en Access queda para el usuario.
 
 El documento tiene tres representaciones progresivas: **Chen**, **Relacional**
 y **Tablas** (`display.mode` admite `chen`, `relational` y `tables`). La vista
-Tablas no es un modelo aparte: dibuja las mismas tablas y relaciones del
-relacional, con sus mismas posiciones, como las muestra la ventana Relaciones
-de Access (cabecera con el nombre, llave junto a la clave principal, tipo de
-Access bajo cada campo, extremos 1 e ∞ y línea discontinua si no se exige
-integridad referencial). Mover una tabla en Tablas la mueve en Relacional.
+**Tablas** comparte las posiciones con **Relacional**. El explorador se llama
+**Tablas y consultas**. Cada tabla muestra su nombre en la cabecera, una llave
+junto a la clave principal y el tipo de datos bajo cada campo. Las relaciones
+muestran los extremos 1 e ∞ y una línea discontinua si no se exige integridad
+referencial.
 
-El panel de propiedades antepone en esa vista las categorías **Campos de
-Access** (cuadrícula de nombre, tipo, tamaño y descripción, y debajo las
-propiedades generales del campo seleccionado: formato, posiciones decimales,
-título, valor predeterminado, regla y texto de validación, requerido,
-permitir longitud cero e indexado), **Tabla de Access** (descripción, regla y
-texto de validación de la tabla, con la clave y los índices derivados) y
-**Relación en Access** (exigir integridad referencial, actualizar y eliminar en
-cascada, tipo de relación derivado, campo de búsqueda con la columna mostrada
-y la clave oculta). Cada propiedad indica si está «derivada» o «ajustada», y
+En **Propiedades**, las categorías dependen del elemento seleccionado.
+
+- **Campos** muestra el nombre, el tipo, el tamaño y la descripción. Debajo
+  aparecen el formato, los decimales, el título, el valor predeterminado,
+  la regla y el texto de validación, la obligatoriedad, la opción de permitir
+  longitud cero y el indexado del campo seleccionado.
+- **Validación** permite editar la descripción, la regla y el texto de validación
+  de la tabla. También muestra la clave y los índices derivados.
+- **Integridad y búsquedas** muestra el tipo de relación derivado y permite
+  configurar la integridad referencial, las cascadas y el campo de búsqueda
+  con su columna visible y la opción de ocultar la clave.
+
+Cada propiedad indica si está «derivada» o «ajustada», y
 Restablecer elimina las sobrescrituras del elemento. Las categorías
 relacionales siguen disponibles; al volver a Relacional o Chen se recuperan.
 
-La memoria del diseño añade la sección «Diseño físico en Access» (campos con
+La memoria del diseño añade la sección «Diseño físico» (campos con
 tipo, tamaño, requerido, indexado, regla y predeterminado por tabla, y las
 relaciones con integridad, cascadas y búsqueda) y, en «Semántica perdida», la
-lista de lo que Access expresa de otra manera.
+lista de avisos de compatibilidad con Microsoft Access.
 
 No se admiten VSD/VDX/VSDX, bases de datos Access, ODBC, ingeniería inversa,
 triggers, ejecución de consultas o colaboración. Las vistas SQL conservan
@@ -328,8 +334,8 @@ dibujo de Visio como colores hexadecimales. El lienzo admite posiciones entre
 ## Hoja de datos
 
 En la vista Tablas, una tabla tiene la categoría **Hoja de datos**: una
-cuadrícula con una fila por registro de ejemplo y una celda por columna, como
-la hoja de datos de Access. Las filas se guardan en la sección opcional `data`
+cuadrícula con una fila por registro de ejemplo y una celda por columna.
+Las filas se guardan en la sección opcional `data`
 del documento (por identificador de tabla, cada fila un mapa de identificador
 de columna a texto; un texto vacío es NULL y no se guarda), con un máximo de
 500 filas por tabla y 500 caracteres por celda. Los archivos sin la sección
@@ -344,7 +350,7 @@ dígitos y decimales de NUMBER(p,s), longitud de VARCHAR/CHAR, fecha
 AAAA-MM-DD, hora, fecha y hora, sí/no), dominio (mínimo, máximo, lista de
 valores), unicidad de la clave primaria, de las claves alternativas y de los
 índices únicos, y existencia de cada clave ajena completa en la tabla
-referenciada. El CHECK libre y la regla de validación de Access no se evalúan.
+referenciada. El CHECK libre y la regla personalizada de la tabla no se evalúan.
 La cuadrícula marca la celda o la fila con el aviso, Revisar modelo los lista
 junto a los demás y la memoria los recoge en «Datos de ejemplo».
 

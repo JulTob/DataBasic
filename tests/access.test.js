@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     addColumn,
+    addConceptualRelationship,
     addRelationship,
     addTable,
     emptyDocument,
@@ -225,7 +226,10 @@ test( 'overrides replace single derived properties, null restores them and remov
     assert.deepEqual( [link.cascadeDelete, link.displayColumn, link.derived.cascadeDelete], [false, 'fechaNac', true] );
     assert.equal( schema.tables[0].description, 'Usuarios del sistema' );
 
-    assert.throws( () => updatePhysicalColumn( model, id.id, {accessType: 'Texto'} ), /tipo de datos de Access/ );
+    assert.throws(
+            () => updatePhysicalColumn( model, id.id, {accessType: 'Texto'} ),
+            /Capa física: tipo de datos no válido\./
+            );
     assert.throws( () => updatePhysicalColumn( model, id.id, {fieldSize: 300} ), /tamaño de campo/ );
     assert.throws( () => updatePhysicalColumn( model, id.id, {indexed: 'maybe'} ), /indexado/ );
     assert.throws( () => updatePhysicalColumn( model, 'missing', {caption: 'x'} ), /Columna no encontrada/ );
@@ -268,7 +272,10 @@ test( 'the physical layer survives save and open, and older files open without i
     const malformed = structuredClone( reopened );
 
     malformed.physical.columns[id.id] = {accessType: 'Lo que sea'};
-    assert.throws( () => parseDocument( JSON.stringify( malformed ) ), /tipo de datos de Access/ );
+    assert.throws(
+            () => parseDocument( JSON.stringify( malformed ) ),
+            /Capa física: tipo de datos no válido\./
+            );
     } );
 
 test( 'the VBA module builds tables, keys, relationships and lookups with DAO', () => {
@@ -339,11 +346,16 @@ test( 'the XML file embeds a schema with Access types, keys and field properties
 
 test( 'the Access exports refuse documents with errors or pending conceptual decisions', () => {
     const model = structuredClone( courseDocument() );
+    const pending = addConceptualRelationship( model, {
+        name: 'Contacto',
+        participations: model.tables.map( table => ({entityId: table.id}) )
+        } );
 
     model.tables[0].name = '';
 
     for (const exporter of [exportAccessVBA, exportAccessSQL, exportAccessXML]) {
         assert.throws( () => exporter( model ), /nombre físico único/ );
+        assert.throws( () => exporter( pending ), /Modelo incompleto para exportar a Access/ );
         }
 
     const empty = addTable( courseDocument(), 'entity', {x: 900, y: 400} );

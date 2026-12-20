@@ -204,7 +204,7 @@ function diagramTable(
         </g>`;
     }
 
-/* ---------- the Tablas view: Access's own window of tables and relationships ---------- */
+/* ---------- the Tablas view: fields and relationships ---------- */
 
 /** A small key, like the one Access draws beside primary key fields. */
 const ACCESS_KEY_GLYPH = 'M2,5 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M8,5 L17,5 M14,5 L14,8 M17,5 L17,9';
@@ -275,7 +275,7 @@ function diagramAccessTable(
         class="entity access-entity ${selected ? 'selected' : ''} ${parentId === table.id ? 'connect-parent' : ''}"
         transform="translate(${node.x},${node.y})" tabindex="0" role="button"
         aria-label="${table.kind === 'view' ? 'Consulta' : 'Tabla'} ${escapeHTML( table.name )}">
-        <title>${escapeHTML( table.name )} · como la ve Access</title>
+        <title>${escapeHTML( table.name )} · selecciona un campo para editarlo</title>
         <rect class="table-shadow" x="0" y="4" width="${node.width}" height="${node.height}"/>
         <rect class="access-header" width="${node.width}" height="${header}"/>
         ${diagramTextLines( title, 10, 21, 'access-title', 20 )}

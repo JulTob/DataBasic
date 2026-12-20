@@ -95,7 +95,7 @@ export function ribbonContents( state ) {
                         + command( 'example', LIBRARY_TITLE, 'book-open' ) )
                     )
                 + ribbonGroup( 'Archivos', ribbonMenu( 'Exportar',
-                        command( 'access', 'Base de datos Access', 'database-zap' )
+                        command( 'access', 'Exportar a Access', 'database-zap' )
                         + command( 'vdx', 'Dibujo Visio (.vdx)', 'file-box' )
                         + (localAccessAvailable() ? command( 'visio-native', 'Plantilla Visio 2010', 'database' ) : '')
                         + command( 'svg', 'Diagrama SVG', 'image' )
@@ -284,7 +284,7 @@ export function paletteContents( state ) {
         ['conceptual-relationship', 'Relación', 'Binaria, N:N o ternaria', 'diamond'],
         ['generalization', 'Especialización', 'Superclase y subclases', 'git-fork']
         ] : access ? [
-        ['entity', 'Tabla', 'Campos con tipos de Access', 'table-2'],
+        ['entity', 'Tabla', 'Campos y tipos de datos', 'table-2'],
         ['relationship', 'Relación', 'Integridad referencial y búsqueda', 'git-branch'],
         ['view-shape', 'Consulta', 'Vista SQL guardada como consulta', 'panels-top-left']
         ] : [

@@ -5,7 +5,7 @@ Su espacio de trabajo combina una cinta de herramientas propia de cada vista,
 formas a la izquierda y un panel de propiedades inferior. Microsoft Visio 2010
 ha servido como referencia funcional y visual para esta implementación independiente.
 
-La versión **0.6.9** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. **Tablas** permite editar campos y filas con el vocabulario de Access. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
+La versión **0.6.10** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. En **Tablas** puedes definir campos, ajustar la validación y editar filas. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
 
 ### Biblioteca
 
@@ -64,15 +64,15 @@ y Markdown.
 
 **Archivo → Alumno** conserva la identificación para la portada.
 En **Archivo → Paquete de entrega**, la edición local genera un ZIP con la memoria
-Word, el dibujo IDEF1X en VDX y la base Access en ACCDB. La descarga de fuentes
+Word, el dibujo IDEF1X en VDX y la base de datos en formato ACCDB. La descarga de fuentes
 reúne además los diagramas SVG, el proyecto y los exportadores VBA, SQL y XML.
 
 ### Crear archivos de Microsoft Office en la edición local
 
 1. Instala Node.js 22 o posterior y Java 17 o posterior. Desde la carpeta
    de DataBasic ejecuta `npm start` y abre la dirección local que se indica.
-2. Abre tu proyecto. En **Archivo → Access → Descargar base de datos** puedes
-   guardar un ACCDB. Para generarlo desde la línea de órdenes ejecuta
+2. Abre tu proyecto. En **Archivo → Exportar → Exportar a Access → Descargar
+   base de datos** puedes guardar un ACCDB. Para generarlo desde la línea de órdenes ejecuta
    `node scripts/export-accdb.mjs modelo.databasic.json salida.accdb`.
    El exportador guarda consultas SELECT sobre las tablas locales, con alias,
    combinaciones por igualdad, filtros y agrupaciones. Si una consulta requiere

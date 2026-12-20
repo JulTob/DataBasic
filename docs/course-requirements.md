@@ -82,7 +82,7 @@ La práctica solicita un ZIP con la memoria conceptual, el modelo relacional en 
 
 | Archivo buscado | Ruta en DataBasic | Comprobación |
 | --- | --- | --- |
-| Base de datos Access | Edición local → Archivo → Exportar → Base de datos Access → Descargar base de datos | Abrir el ACCDB, inspeccionar las claves y ejecutar las consultas guardadas. La edición web ofrece también los recursos VBA, SQL y XML. |
+| Base de datos ACCDB | Edición local → Archivo → Exportar → Exportar a Access → Descargar base de datos | Abrir el ACCDB, inspeccionar las claves y ejecutar las consultas guardadas. La edición web ofrece también los recursos VBA, SQL y XML. |
 | Dibujo editable VDX | Archivo → Exportar → Dibujo Visio (.vdx) | Abrir el dibujo y revisar sus formas y conectores. |
 | VSD de la plantilla de bases de datos | Edición local → Archivo → Exportar → Plantilla Visio 2010 | Completar la importación en Visio 2010 Professional o Premium para Windows. Reabrir el VSD y comprobar claves, cardinalidades y propiedades. En las vistas, cotejar definición, tipos y nulabilidad inferidos por ODBC. |
 | Memoria y paquete | Archivo → Exportar → Memoria Word o Archivo → Entrega → Paquete de entrega | Revisar las páginas renderizadas y el contenido del ZIP. Cuando la entrega requiera la plantilla nativa, incorporar el VSD verificado. |

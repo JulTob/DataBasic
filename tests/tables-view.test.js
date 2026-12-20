@@ -16,7 +16,8 @@ import {
 import { renderProperties } from '../src/ui/properties.js';
 import {
     initialLayout,
-    paletteContents
+    paletteContents,
+    ribbonContents
     } from '../src/ui/layout.js';
 import { buildDesignReport } from '../src/io/report.js';
 import { accessColumnDefinition } from '../src/domain/access.js';
@@ -59,13 +60,14 @@ test( 'the Tablas view is a valid mode that shares the relational positions', ()
     assert.equal( scene.edges.length, model.relationships.length );
     } );
 
-test( 'the canvas draws Access tables with a key, Access types and 1/∞ ends', () => {
+test( 'the canvas draws tables with a key, field types and 1/∞ ends', () => {
     let model = setDiagramMode( exampleDocument(), 'tables' );
 
     model = updateRelationship( model, model.relationships[1].id, {cardinality: 'zero-one'} );
 
     const svg = diagramContents( model );
 
+    assert.doesNotMatch( svg, /\bAccess\b/ );
     assert.equal( (svg.match( /class="entity access-entity/g ) || []).length, 3 );
     assert.equal( (svg.match( /<rect class="access-header"/g ) || []).length, 3 );
     assert.equal( (svg.match( /class="access-key"/g ) || []).length, 3, 'one key per primary key field' );
@@ -82,12 +84,13 @@ test( 'the canvas draws Access tables with a key, Access types and 1/∞ ends', 
     assert.equal( accessTypeLabel( accessColumnDefinition( model, model.tables[0], model.tables[0].columns[1] ) ), 'Texto corto (100)' );
     } );
 
-test( 'the properties pane speaks Access for fields, tables and relationships in the Tablas view', () => {
+test( 'the Tablas properties pane labels fields, validation and relationship settings', () => {
     const model = setDiagramMode( exampleDocument(), 'tables' );
     const state = tablesState( model );
     const fields = renderProperties( model, state );
 
-    assert.match( fields, /data-category="fields"[^>]*aria-pressed="true"/ );
+    assert.match( fields, /data-category="fields"[^>]*aria-pressed="true"[^>]*>Campos</ );
+    assert.doesNotMatch( fields, /\bAccess\b/ );
     assert.match( fields, /Nombre del campo/ );
     assert.match( fields, /data-physical="column" data-col-id="[^"]+"\s+data-field="accessType"/ );
     assert.match( fields, /<option value="Autonumeración"/ );
@@ -102,14 +105,20 @@ test( 'the properties pane speaks Access for fields, tables and relationships in
     assert.match( renderProperties( state.model, state ), /data-action="reset-physical"\s+data-scope="column"/ );
 
     state.category = 'access-table';
-    assert.match( renderProperties( state.model, state ), /Regla de validación de la tabla/ );
-    assert.match( renderProperties( state.model, state ), /Clave principal: id_socio/ );
+    const validation = renderProperties( state.model, state );
+
+    assert.match( validation, /data-category="access-table"[^>]*>Validación</ );
+    assert.doesNotMatch( validation, /\bAccess\b/ );
+    assert.match( validation, /Regla de validación de la tabla/ );
+    assert.match( validation, /Clave principal: id_socio/ );
 
     state.selectedId = model.relationships[0].id;
     state.selectedColumnId = null;
     state.category = 'access-relationship';
     const relation = renderProperties( state.model, state );
 
+    assert.match( relation, /data-category="access-relationship"[^>]*>Integridad y búsquedas</ );
+    assert.doesNotMatch( relation, /\bAccess\b/ );
     assert.match( relation, /Exigir integridad referencial/ );
     assert.match( relation, /data-field="cascadeDelete"/ );
     assert.match( relation, /Tipo de relación: Uno a varios/ );
@@ -121,13 +130,19 @@ test( 'the properties pane speaks Access for fields, tables and relationships in
     assert.doesNotMatch( relational, /data-category="fields"/ );
     } );
 
-test( 'the layout offers the four views and an Access palette', () => {
+test( 'the layout offers four views and names Access as an export destination', () => {
     const model = exampleDocument();
     const html = initialLayout( tablesState( model ) );
 
     assert.match( html, /id="view-select"[\s\S]*Diagrama[\s\S]*Relacional[\s\S]*Tablas[\s\S]*Consultas/ );
-    assert.match( paletteContents( {model: setDiagramMode( model, 'tables' )} ), /Campos con tipos de Access/ );
+    assert.match( paletteContents( {model: setDiagramMode( model, 'tables' )} ), /Campos y tipos de datos/ );
     assert.match( paletteContents( {model} ), /Tabla y columnas/ );
+
+    for (const tab of ['file', 'table']) {
+        const ribbon = ribbonContents( {...tablesState( model ), tab} );
+
+        assert.match( ribbon, /data-action="access"[^]*?>Exportar a Access</ );
+        }
     } );
 
 test( 'the memo gets a physical design section and the Access warnings', () => {
@@ -136,29 +151,32 @@ test( 'the memo gets a physical design section and the Access warnings', () => {
     model = updateRelationship( model, model.relationships[0].id, {optional: true, onDelete: 'SET NULL'} );
 
     const report = buildDesignReport( model );
-    const physical = report.sections.find( section => section.heading === 'Diseño físico en Access' );
+    const physical = report.sections.find( section => section.heading === 'Diseño físico' );
     const lost = report.sections.find( section => section.heading === 'Semántica perdida' );
 
-    assert.equal( physical.heading, 'Diseño físico en Access' );
+    assert.ok( physical );
+    assert.match( physical.blocks.at( -2 ).text, /^Relaciones e integridad referencial:?$/ );
     assert.deepEqual( physical.blocks[1].header, ['Campo', 'Tipo de datos', 'Tamaño', 'Requerido', 'Indexado', 'Regla de validación', 'Predeterminado'] );
     assert.deepEqual( physical.blocks[1].rows[0], ['id_socio (PK)', 'Número', 'Entero largo', 'Sí', 'Sí (Sin duplicados)', '—', '—'] );
     assert.ok( physical.blocks.at( -1 ).items.some( item => item.includes( 'Prestamo → Socio (uno a varios): exigir integridad referencial, eliminación restringida; campo de búsqueda que muestra nombre.' ) ) );
     assert.ok( lost.blocks.some( block => block.kind === 'list' && block.items.some( item => item.includes( 'SET NULL' ) ) ) );
     } );
 
-test( 'the application switches to the Tablas view, edits Access properties and resets them', async () => {
+test( 'the application switches to the Tablas view, edits field properties and resets them', async () => {
     const app = await applicationHarness( 500 );
 
     await app.click({action: 'example'});
     await app.click({mode: 'tables'});
     await app.flushTimers();
-    assert.equal( app.element( '#diagram-mode-label' ).textContent, 'Tablas · Access' );
+    assert.equal( app.element( '#diagram-mode-label' ).textContent, 'Tablas' );
+    assert.equal( app.element( '#explorer-heading' ).textContent, 'Tablas y consultas' );
+    assert.doesNotMatch( app.element( '#stencil-tip' ).textContent, /\bAccess\b/ );
 
     let saved = JSON.parse( app.saved() );
     const libro = saved.tables.find( table => table.name === 'Libro' );
 
     await app.click({select: libro.id});
-    assert.match( app.element( '#properties-body' ).innerHTML, /Campos de Access/ );
+    assert.match( app.element( '#properties-body' ).innerHTML, /data-category="fields"[^>]*>Campos</ );
 
     app.change( {physical: 'column', colId: libro.columns[0].id, field: 'accessType'}, 'Autonumeración' );
     await app.flushTimers();
@@ -183,7 +201,7 @@ test( 'the application switches to the Tablas view, edits Access properties and 
     assert.deepEqual( saved.physical.relationships[saved.relationships[0].id], {cascadeDelete: true} );
 
     await app.click({mode: 'relational'});
-    assert.doesNotMatch( app.element( '#properties-body' ).innerHTML, /Campos de Access/ );
+    assert.doesNotMatch( app.element( '#properties-body' ).innerHTML, /data-category="fields"/ );
     assert.match( app.element( '#diagram-mode-label' ).textContent, /Relacional/ );
 
     app.change( {view: ''}, 'chen' );

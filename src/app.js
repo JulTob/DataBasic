@@ -350,18 +350,18 @@ function render( preserveEditors = false ) {
         state.model.display.mode === 'chen'
             ? 'Diagrama · entidad-relación (Chen)'
             : state.model.display.mode === 'tables'
-                ? 'Tablas · Access'
+                ? 'Tablas'
                 : 'Relacional';
     document.querySelector( '#profile-select' ).value = state.model.profile;
     document.querySelector( '#explorer-heading' ).textContent =
         state.model.display.mode === 'chen'
             ? 'Entidades y relaciones'
-            : state.model.display.mode === 'tables' ? 'Tablas de Access' : 'Tablas y vistas';
+            : state.model.display.mode === 'tables' ? 'Tablas y consultas' : 'Tablas y vistas';
     document.querySelector( '#stencil-tip' ).textContent =
         state.model.display.mode === 'chen'
             ? 'Doble clic para cambiar el nombre. Selecciona una entidad y pulsa Atributo para añadirle uno.'
             : state.model.display.mode === 'tables'
-                ? 'Las mismas tablas del relacional con los tipos y propiedades de Access. Selecciona un campo para ajustarlos.'
+                ? 'Selecciona un campo para ajustar su tipo y sus propiedades.'
                 : 'Arrastra una entidad al lienzo. Doble clic para editar sus columnas.';
 
     const viewSelect = document.querySelector( '#view-select' );
@@ -978,7 +978,7 @@ function downloadDeliveryPackage() {
                         deliveryFilename( state.model ),
                         'application/zip'
                         );
-                notify( 'Paquete de entrega descargado. Sigue LEEME.txt para crear la base de datos de Access y añádela al .zip.' );
+                notify( 'Paquete de entrega descargado. Sigue LEEME.txt para crear el archivo .accdb y añadirlo al .zip.' );
                 }
             );
     }
@@ -1203,14 +1203,14 @@ async function act(
             break;
         case 'download-accdb':
             await runDeliveryExport(
-                    'la base de datos Access',
+                    'el archivo .accdb',
                     async () => {
                         const model = state.model;
                         const name = filename( 'accdb' );
                         const bytes = await requestLocalAccess( model );
 
                         download( bytes, name, 'application/octet-stream' );
-                        notify( 'Base de datos Access descargada.' );
+                        notify( 'Archivo .accdb descargado.' );
                         }
                     );
             break;
@@ -1227,7 +1227,7 @@ async function act(
                                 deliveryFilename( model ),
                                 'application/zip'
                                 );
-                        notify( 'ZIP descargado con la memoria, el dibujo VDX y la base Access.' );
+                        notify( 'ZIP descargado con la memoria, el dibujo VDX y el archivo .accdb.' );
                         }
                     );
             break;
@@ -1561,7 +1561,7 @@ function clearColor() {
         }
     }
 
-/** One Access property of the selected column, relationship or table. */
+/** One physical property of the selected column, relationship or table. */
 function physicalChange(
         target,
         field,
@@ -1655,12 +1655,12 @@ function relationshipPick( tableId ) {
     notify( 'Relación creada. Selecciona Varios para ajustar cardinalidad y opcionalidad.' );
     }
 
-/** Column editing happens in Columnas, or in Campos de Access in the Tablas view. */
+/** Column editing happens in Columnas, or in Campos in the Tablas view. */
 function columnsCategory() {
     return state.model.display.mode === 'tables' ? 'fields' : 'columns';
     }
 
-/** A fresh selection opens on Definición, or on the Access categories in the Tablas view. */
+/** A fresh selection opens on Definición, or on physical properties in Tablas. */
 function defaultCategory() {
     if (state.model.display.mode !== 'tables') {
         return 'definition';

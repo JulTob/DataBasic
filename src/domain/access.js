@@ -16,6 +16,8 @@ import {
  * cannot express so the memo can record it as lost semantics.
  */
 
+export const ACCESS_COMPATIBILITY_HEADING = 'Avisos de compatibilidad con Microsoft Access';
+
 const PHYSICAL_TEXT_FAMILIES = ['VARCHAR', 'CHAR', 'TEXT'];
 
 /** Everything an Access database needs, ready for any writer. */
@@ -75,7 +77,7 @@ export function requireExportableForAccess( model ) {
     const pending = conceptualStatus( model ).find( item => item.code === 'pending' );
 
     if (pending) {
-        throw new Error( `Access incompleto: ${pending.message}` );
+        throw new Error( `Modelo incompleto para exportar a Access. ${pending.message}` );
         }
 
     for (const table of model.tables.filter( item => item.kind === 'entity' )) {
