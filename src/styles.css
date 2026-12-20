@@ -971,7 +971,8 @@ dialog::backdrop {
     flex-direction: column;
     gap: 10px;
     }
-.dialog-fields label:not(.check) {
+.dialog-fields label:not(.check),
+.attribute-definition [data-type-cell] {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -1354,6 +1355,18 @@ a {
     }
 .dialog-fields select {
     width: 100%;
+    }
+.attribute-definition .parameter-fields {
+    margin-block: 0;
+    }
+.attribute-definition .property-field {
+    align-items: stretch;
+    margin-bottom: 0;
+    }
+.attribute-definition .choice-fields {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
     }
 .type-editor > label,
 .participation-list label {

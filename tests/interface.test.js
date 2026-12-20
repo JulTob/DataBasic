@@ -52,6 +52,44 @@ test( 'UI-01: la estructura mantiene cinta, formas, lienzo y propiedades inferio
     assert.ok( html.indexOf( 'id="canvas"' ) < html.indexOf( 'id="properties-pane"' ) );
     } );
 
+test( 'Chen permite definir un atributo desde el panel inferior', () => {
+    const state = interfaceState();
+    const model = addConceptualEntity(
+            setDiagramMode( emptyDocument(), 'chen' ),
+            {name: 'Hotel'}
+            );
+
+    state.model = addConceptualAttribute(
+            model,
+            {
+                ownerId: model.conceptual.entities[0].id,
+                name: 'nombre',
+                type: 'VARCHAR(80)'
+                }
+            );
+    state.selectedId = state.model.conceptual.attributes.at( -1 ).id;
+
+    const html = renderProperties( state.model, state );
+
+    assert.match( html, /<input data-field="name" value="nombre"/ );
+    assert.match( html, /data-type-cell>[\s\S]*data-field="type" data-type-select/ );
+    assert.match( html, /value="VARCHAR\(80\)"\s+selected/ );
+    assert.doesNotMatch( html, /data-col-id/ );
+    assert.match( html, /data-field="structure"[^>]*>\s*<option value="simple"\s+selected/ );
+    assert.match( html, /data-action="edit-attribute"/ );
+
+    for (const field of ['primary', 'partialKey', 'required', 'multivalued', 'derived']) {
+        assert.match( html, new RegExp( `data-field="${field}"\\s*>` ) );
+        }
+
+    state.selectedId = state.model.conceptual.attributes[0].id;
+    const identifier = renderProperties( state.model, state );
+
+    assert.match( identifier, /data-field="primary" checked/ );
+    assert.match( identifier, /data-field="required" checked disabled/ );
+    assert.match( identifier, /data-field="partialKey"\s+disabled/ );
+    } );
+
 test( 'Los orígenes multivaluado y jerarquía muestran acción y resumen de PK/FK', () => {
     const state = interfaceState();
 
@@ -78,6 +116,8 @@ test( 'Los orígenes multivaluado y jerarquía muestran acción y resumen de PK/
             );
     const attribute = renderProperties( state.model, state );
 
+    assert.match( attribute, /data-field="multivalued" checked disabled/ );
+    assert.match( attribute, /data-field="structure" disabled/ );
     assert.match( attribute, /Telefonos.*PK:.*telefono/s );
     assert.match( attribute, /FK:.*Telefonos.*Persona/s );
     assert.match( attribute, /Documental:/ );

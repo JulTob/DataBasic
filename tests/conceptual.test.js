@@ -457,6 +457,37 @@ test( 'Entidad débil usa clave parcial y vínculo identificador elegidos explí
     assert.deepEqual( parseDocument( serializeDocument( model ) ), model );
     } );
 
+test( 'Un atributo recién creado puede pasar a ser componente de un compuesto pendiente', () => {
+    let model = nativeFixture( 1 );
+    const ownerId = model.conceptual.entities[0].id;
+
+    model = domain.addConceptualAttribute( model, {
+        ownerId,
+        name: 'direccion',
+        structure: 'composite'
+        });
+    const parentAttributeId = model.conceptual.attributes.at( -1 ).id;
+    const original = model.tables[0].columns;
+
+    model = domain.addConceptualAttribute( model, {ownerId} );
+    const child = model.conceptual.attributes.at( -1 );
+
+    model = domain.updateConceptualAttribute(
+            model,
+            child.id,
+            {name: 'calle', parentAttributeId}
+            );
+    assert.deepEqual( model.tables[0].columns, original );
+    assert.equal( model.conceptual.attributes.at( -1 ).parentAttributeId, parentAttributeId );
+
+    model = domain.updateConceptualAttribute(
+            model,
+            parentAttributeId,
+            {translation: {kind: 'flatten'}}
+            );
+    assert.equal( model.tables[0].columns.at( -1 ).name, 'calle' );
+    } );
+
 test( 'Compuesto con flatten explícito y derivado omitido conservan semántica', () => {
     let model = nativeFixture( 1 );
     const ownerId = model.conceptual.entities[0].id;

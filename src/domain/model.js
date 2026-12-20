@@ -623,8 +623,8 @@ export function addRelationship(
                                 }
 
                             if (!target) {
-                                const availableName = uniqueColumnName(
-                                        child,
+                                const availableName = uniqueFieldName(
+                                        child.columns,
                                         targetName,
                                         `${parent.name}_${targetName}`
                                         );
@@ -1414,15 +1414,15 @@ function applyDomainPatch(
     Object.assign( target, structuredClone( patch ) );
     }
 
-function uniqueColumnName(
-        table,
+function uniqueFieldName(
+        fields,
         preferred,
         fallback = preferred
         ) {
     let name = preferred;
     let suffix = 1;
 
-    while (table.columns.some(
+    while (fields.some(
             item => item.name.toLowerCase() === name.toLowerCase()
             )) {
         name = suffix === 1 ? fallback : `${fallback}_${suffix}`;
@@ -2669,6 +2669,18 @@ function insertNativeAttribute(
             Object.keys( attribute ).filter( key => key !== 'id' )
             );
 
+    if (!('name' in definition) && attribute.ownerKind === 'entity') {
+        const table = conceptualEntityTable( model, attribute.ownerId );
+        const siblings = model.conceptual.attributes.filter(
+                item => item.ownerId === attribute.ownerId
+                );
+
+        attribute.name = uniqueFieldName(
+                [...table.columns, ...siblings],
+                attribute.name
+                );
+        }
+
     if (attribute.primary || attribute.partialKey) {
         attribute.required = true;
         }
@@ -2877,7 +2889,7 @@ function generatedForeignKey(
 
                 if (!target) {
                     target = column(
-                            uniqueColumnName( child, `${parent.name}_${key.name}` ),
+                            uniqueFieldName( child.columns, `${parent.name}_${key.name}` ),
                             key.type,
                             true
                             );
@@ -3023,6 +3035,16 @@ function applyNativeAttributePatch(
         && ('translation' in patch && patch.translation?.kind !== 'multivalued-table'
             || patch.multivalued === false || patch.structure && patch.structure !== attribute.structure)) {
         throw new Error( 'Elimina el origen multivaluado antes de cambiar su estrategia materializada.' );
+        }
+
+    if (patch.parentAttributeId && !attribute.parentAttributeId) {
+        const parent = requireConceptualObject( model, 'attributes', patch.parentAttributeId );
+        const table = nativeAttributeTable( model, attribute );
+
+        // Only a flattened composite keeps its components in the owner's table.
+        if (table && parent.translation?.kind !== 'flatten') {
+            removeStoredAttributeColumn( model, attribute, table );
+            }
         }
 
     applyDomainPatch(
@@ -3259,7 +3281,7 @@ function materializedParticipation(
                     const prefix = part.role || parent.name;
 
                     target = column(
-                            uniqueColumnName( child, `${prefix}_${key.name}` ),
+                            uniqueFieldName( child.columns, `${prefix}_${key.name}` ),
                             key.type
                             );
                     child.columns.push( target );

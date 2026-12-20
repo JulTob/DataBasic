@@ -5,7 +5,7 @@ Su espacio de trabajo combina una cinta de herramientas propia de cada vista,
 formas a la izquierda y un panel de propiedades inferior. Microsoft Visio 2010
 ha servido como referencia funcional y visual para esta implementación independiente.
 
-La versión **0.6.3** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. **Tablas** permite editar campos y filas con el vocabulario de Access. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
+La versión **0.6.4** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. **Tablas** permite editar campos y filas con el vocabulario de Access. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
 
 ### Biblioteca
 
@@ -161,9 +161,13 @@ y ábrelo mediante **Archivo → Abrir** en la pestaña independiente.
    incorpora la PK completa como FK.
 5. Selecciona el conector y abre **Varios** para cardinalidad, dependencia
    y opcionalidad; usa **Acción referencial** para borrado y actualización.
-6. Cambia a **Chen**. Las tablas anteriores aparecen como proyección parcial,
-   sin inventar su diseño conceptual original. Puedes crear objetos nativos.
-7. Descarga una copia con **Archivo → Guardar** y continúa con la
+6. Cambia a **Diagrama** (Chen). Las tablas anteriores aparecen como proyección
+   parcial. Haz doble clic en una entidad, relación o atributo para cambiarle
+   el nombre. Pulsa **Intro** para aceptar o **Esc** para cancelar.
+7. Selecciona una entidad y pulsa **Atributo**. El nuevo óvalo aparece conectado.
+   Escribe su nombre en **Definición** y ajusta el tipo y las casillas en el
+   panel inferior. Sin una entidad seleccionada puedes elegir el propietario.
+8. Descarga una copia con **Archivo → Guardar** y continúa con la
    [N:N y la ternaria de la guía](docs/practice-guide.md#relaciones-nn-y-ternarias).
 
 Los archivos propios terminan en `.databasic.json`. Se pueden abrir de nuevo

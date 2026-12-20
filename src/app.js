@@ -2,6 +2,7 @@ import { libraryDocument } from './domain/library.js';
 import { createQueryWorkspace } from './ui/query-workspace.js';
 import {
     addColumn,
+    addConceptualAttribute,
     addConceptualEntity,
     conceptualStatus,
     getConceptualProjection,
@@ -246,6 +247,11 @@ function revealSelected() {
     const area = visibleDiagramArea();
     const view = state.viewport;
 
+    if (node.kind === 'attribute') {
+        // Keep the new oval above the floating practice and save labels.
+        area.height -= 32 / view.zoom;
+        }
+
     if (node.x < area.x || node.width > area.width) {
         view.x += (area.x - node.x) * view.zoom;
         }
@@ -321,7 +327,7 @@ function render( preserveEditors = false ) {
             : state.model.display.mode === 'tables' ? 'Tablas de Access' : 'Tablas y vistas';
     document.querySelector( '#stencil-tip' ).textContent =
         state.model.display.mode === 'chen'
-            ? 'Crea objetos conceptuales. Las restricciones pendientes también se guardan.'
+            ? 'Doble clic para cambiar el nombre. Selecciona una entidad y pulsa Atributo para añadirle uno.'
             : state.model.display.mode === 'tables'
                 ? 'Las mismas tablas del relacional con los tipos y propiedades de Access. Selecciona un campo para ajustarlos.'
                 : 'Arrastra una entidad al lienzo. Doble clic para editar sus columnas.';
@@ -366,18 +372,20 @@ function render( preserveEditors = false ) {
         }
 
     const table = state.model.tables.find( item => item.id === state.selectedId );
+    const edited = preserveEditors ? table || selectedNative() : null;
 
-    if (preserveEditors && table) {
-        document.querySelector( '#properties-name' ).textContent = `— ${table.name}`;
-
+    if (edited) {
+        document.querySelector( '#properties-name' ).textContent = `— ${edited.name}`;
         const explorerName = document.querySelector(
-                `[data-select="${table.id}"] span`
+                `[data-select="${edited.id}"] span`
                 );
 
         if (explorerName) {
-            explorerName.textContent = table.name;
+            explorerName.textContent = edited.name;
             }
+        }
 
+    if (preserveEditors && table) {
         for (const key of ['name', 'conceptualName']) {
             const input = document.querySelector(
                     `.definition-fields input[data-field="${key}"]`
@@ -538,37 +546,73 @@ function canvasPoint(
         };
     }
 
+function placeNewNode(
+        next,
+        id,
+        location,
+        area = null
+        ) {
+    const node = diagramScene( next ).nodes.find(
+            item => item.ref.id === id
+            );
+    const free = findFreePosition(
+            state.model,
+            location,
+            {width: node.width, height: node.height},
+            area
+            );
+    const placed = moveDiagramElement( next, id, free );
+
+    state.selectedId = id;
+    state.category = defaultCategory();
+    state.tool = 'pointer';
+    state.parentId = null;
+    state.propertiesShown = true;
+    commit( placed );
+    revealSelected();
+    }
+
 function createEntity(
         kind = 'entity',
         position = null
         ) {
     const location = position || {x: 20, y: 20};
     const conceptual = state.model.display.mode === 'chen' && kind === 'entity';
-    let next = conceptual
+    const next = conceptual
         ? addConceptualEntity( state.model, {}, location )
         : addTable( state.model, kind, location );
-
-    state.selectedId = conceptual
+    const id = conceptual
         ? next.conceptual.entities.at( -1 ).id
         : next.tables.at( -1 ).id;
 
-    const node = diagramScene( next ).nodes.find(
-            item => item.ref.id === state.selectedId
-            );
-    const free = findFreePosition(
-            state.model,
-            location,
-            {width: node.width, height: node.height},
-            position ? undefined : visibleDiagramArea()
+    placeNewNode( next, id, location, position ? null : visibleDiagramArea() );
+    }
+
+function createConceptualAttribute() {
+    const owner = diagramScene( state.model ).nodes.find(
+            item => item.kind === 'chen-entity' && item.ref.id === state.selectedId
             );
 
-    next = moveDiagramElement( next, state.selectedId, free );
-    state.category = defaultCategory();
-    state.tool = 'pointer';
-    state.parentId = null;
-    state.propertiesShown = true;
-    commit( next );
-    revealSelected();
+    if (!owner) {
+        showConceptualAttributeDialog( state, commit );
+        return;
+        }
+
+    const next = addConceptualAttribute(
+            state.model,
+            {ownerId: owner.ref.id, type: 'NUMBER'}
+            );
+
+    placeNewNode(
+            next,
+            next.conceptual.attributes.at( -1 ).id,
+            {x: owner.x, y: owner.y + owner.height + 60}
+            );
+
+    const name = document.querySelector( '#properties-body input[data-field="name"]' );
+
+    name.focus?.();
+    name.select?.();
     }
 
 function zoomTo(
@@ -961,7 +1005,7 @@ async function act(
             showConceptualRelationshipDialog( state, commit );
             break;
         case 'conceptual-attribute':
-            showConceptualAttributeDialog( state, commit );
+            createConceptualAttribute();
             break;
         case 'generalization':
             showGeneralizationDialog( state, commit );
@@ -1231,6 +1275,31 @@ async function act(
         }
     }
 
+function attributeFieldPatch(
+        attribute,
+        field,
+        value
+        ) {
+    const patch = {[field]: value};
+
+    if (!['structure', 'multivalued', 'derived'].includes( field )
+        || field === 'derived' && attribute.translation?.kind === 'flatten') {
+        return patch;
+        }
+
+    const updated = {...attribute, ...patch};
+
+    if (updated.multivalued || updated.structure === 'composite') {
+        patch.translation = null;
+        }
+    else {
+        // Keep the existing column when marking a stored value as derived.
+        patch.translation = {kind: updated.derived ? 'stored' : 'column'};
+        }
+
+    return patch;
+    }
+
 function fieldChanged( target ) {
     if (target.dataset.view !== undefined) {
         changeRepresentation( target.value );
@@ -1320,7 +1389,11 @@ function fieldChanged( target ) {
                     );
             }
         else if (state.model.conceptual.attributes.includes( native )) {
-            next = updateConceptualAttribute( state.model, native.id, {[field]: value} );
+            next = updateConceptualAttribute(
+                    state.model,
+                    native.id,
+                    attributeFieldPatch( native, field, value )
+                    );
             }
         else if (state.model.conceptual.relationships.includes( native )) {
             next = updateConceptualRelationship( state.model, native.id, {[field]: value} );
@@ -1329,7 +1402,8 @@ function fieldChanged( target ) {
             next = updateConceptualGeneralization( state.model, native.id, {[field]: value} );
             }
 
-        commit( next );
+        // A name commits on blur, before the next button receives its click.
+        commit( next, field === 'name' );
         return;
         }
 
@@ -1594,11 +1668,64 @@ function selectDiagramReference(
     selectElement( ref.id, null, revealProperties );
     }
 
+function renamedDiagramNode(
+        ref,
+        name
+        ) {
+    const model = state.model;
+
+    switch (ref.kind) {
+        case 'conceptual-entity':
+            return updateConceptualEntity( model, ref.id, {name} );
+        case 'conceptual-attribute':
+            return updateConceptualAttribute( model, ref.id, {name} );
+        case 'conceptual-relationship':
+            return updateConceptualRelationship( model, ref.id, {name} );
+        case 'table':
+            return updateTable( model, ref.id, {conceptualName: name} );
+        case 'column':
+            return updateColumn( model, ref.ownerId, ref.id, {name} );
+        case 'relationship':
+            return updateRelationship( model, ref.id, {forward: name} );
+        default:
+            throw new Error( 'Este elemento no tiene nombre editable.' );
+        }
+    }
+
+function renameDiagramNode( node ) {
+    const item = node.entity || node.attribute || node.relation;
+
+    if (!item) {
+        return;
+        }
+
+    openDialog(
+            'Cambiar nombre',
+            `<label class="dialog-fields">Nombre
+                <input name="name" required autofocus maxlength="160"
+                    value="${escapeHTML( item.name )}"></label>`,
+            values => {
+                const name = values.get( 'name' ).trim();
+
+                if (!name) {
+                    throw new Error( 'Escribe un nombre.' );
+                    }
+
+                if (name !== item.name) {
+                    commit( renamedDiagramNode( node.ref, name ) );
+                    }
+                }
+            );
+    document.querySelector( '#dialog input[name="name"]' ).select?.();
+    }
+
 function pointerDown( event ) {
     if (![0, 1].includes( event.button )) {
         return;
         }
 
+    // The canvas captures the pointer before a pending property edit can blur.
+    document.activeElement?.closest( '#properties-body input' )?.blur();
     const target = event.target.closest( '[data-diagram-kind]' );
     const tableNode = event.target.closest( '[data-table-id]' );
     const relationNode = event.target.closest( '[data-relation-id]' );
@@ -1618,18 +1745,11 @@ function pointerDown( event ) {
                 : relationNode ? {kind: 'relationship', id: relationNode.dataset.relationId}
                     : null;
 
+        const previous = state.lastPick;
+
+        state.lastPick = null;
         if (ref && event.button === 0) {
-            const previous = state.lastPick;
-            const double = previous?.id === ref.id
-                && performance.now() - previous.time < 350;
-
-            state.lastPick = {id: ref.id, time: performance.now()};
             selectDiagramReference( ref, false );
-
-            if (double && ref.kind === 'table') {
-                state.category = columnsCategory();
-                renderPropertyPane();
-                }
 
             const scene = diagramScene( state.model );
             const node = scene.nodes.find(
@@ -1652,6 +1772,9 @@ function pointerDown( event ) {
 
             state.drag = {
                 id: owner ? owner.ref.id : ref.id,
+                node,
+                double: previous?.id === ref.id
+                    && performance.now() - previous.time < 350,
                 startX: point.x,
                 startY: point.y,
                 originX: origin.x,
@@ -1731,8 +1854,22 @@ function pointerUp( event ) {
         commit( moveDiagramElement( state.model, drag.id, drag.preview ) );
         }
     else if (drag?.id && !drag.moved) {
+        const node = drag.node;
+        const chen = state.model.display.mode === 'chen';
+
+        if (node && !drag.double) {
+            state.lastPick = {id: node.ref.id, time: performance.now()};
+            }
+        else if (drag.double && !chen && node?.ref.kind === 'table') {
+            state.category = columnsCategory();
+            }
+
         state.propertiesShown = true;
         render();
+
+        if (drag.double && chen && node) {
+            renameDiagramNode( node );
+            }
         }
     }
 
@@ -1743,6 +1880,7 @@ function keyboard( event ) {
 
     if (event.key === 'Escape') {
         state.drag = null;
+        state.lastPick = null;
         state.tool = 'pointer';
         state.parentId = null;
         render();
@@ -1750,6 +1888,14 @@ function keyboard( event ) {
         }
 
     const editing = event.target.closest( 'input, textarea, select, [contenteditable]' );
+
+    if (event.key === 'Enter' && !event.isComposing
+        && event.target.closest( '#properties-body input[data-field="name"]' )) {
+        event.preventDefault();
+        event.target.blur();
+        return;
+        }
+
     const modifier = event.ctrlKey || event.metaKey;
     let action = null;
 

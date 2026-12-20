@@ -313,25 +313,27 @@ export const OTHER_TYPE_OPTION = '__otro__';
  * offers its portable types; the current value stays visible even when it
  * is not standard, and «Otro…» lets the author write any accepted type.
  */
-function columnTypeCell(
+function typeSelector(
         model,
-        field
+        field,
+        columnId = null
         ) {
+    const target = columnId ? `data-col-id="${columnId}"` : '';
     const groups = standardTypeGroups( model.profile );
     const standard = groups.some( group => group.types.includes( field.type ) );
     const option = type => `<option value="${escapeHTML( type )}"
         ${type === field.type ? 'selected' : ''}>${escapeHTML( type )}</option>`;
 
-    return `<td data-type-cell><select aria-label="Tipo de datos" data-col-id="${field.id}"
+    return `<select aria-label="Tipo de datos" ${target}
             data-field="type" data-type-select title="Tipos estándar del perfil; Otro… permite escribirlo">
             ${standard ? '' : `<optgroup label="Actual">${option( field.type )}</optgroup>`}
             ${groups.map(
                     group => `<optgroup label="${escapeHTML( group.label )}">${group.types.map( option ).join( '' )}</optgroup>`
                     ).join( '' )}
             <option value="${OTHER_TYPE_OPTION}" class="type-other">Otro…</option></select>
-        <input aria-label="Tipo de datos escrito" data-col-id="${field.id}" data-field="type"
+        <input aria-label="Tipo de datos escrito" ${target} data-field="type"
             value="${escapeHTML( field.type )}" maxlength="100" hidden
-            title="Escribe el tipo completo, por ejemplo NUMBER(8,2)"></td>`;
+            title="Escribe el tipo completo, por ejemplo NUMBER(8,2)">`;
     }
 
 function tableColumns(
@@ -345,7 +347,7 @@ function tableColumns(
                 <td class="row-pointer">${field.id === selectedColumnId ? '▸' : ''}</td>
                 <td><input aria-label="Nombre de columna" data-col-id="${field.id}"
                     data-field="name" value="${escapeHTML( field.name )}" maxlength="160"></td>
-                ${columnTypeCell( model, field )}
+                <td data-type-cell>${typeSelector( model, field, field.id )}</td>
                 <td class="checkbox-cell"><input type="checkbox" aria-label="Requerido"
                     data-col-id="${field.id}" data-field="required"
                     ${field.required ? 'checked' : ''} ${field.primary ? 'disabled' : ''}></td>
@@ -488,6 +490,12 @@ export function renderProperties(
     const relation = model.relationships.find( item => item.id === state.selectedId );
 
     if (!table && !relation) {
+        if (model.display.mode === 'chen') {
+            return `<div class="properties-empty">${icon( 'mouse-pointer-2' )}
+                <strong>Selecciona una entidad, relación o atributo</strong>
+                <span>Haz doble clic en el elemento para cambiar su nombre.</span></div>`;
+            }
+
         return `<div class="properties-empty">${icon( 'mouse-pointer-2' )}
             <strong>Selecciona una entidad o una relación</strong>
             <span>Sus propiedades aparecerán aquí. Haz doble clic en una entidad para editar sus columnas.</span></div>`;
@@ -643,6 +651,55 @@ function conceptualAttributeList(
         ${command( 'conceptual-attribute', 'Agregar atributo…', 'plus' )}`;
     }
 
+function attributeDefinition(
+        model,
+        attribute
+        ) {
+    const key = attribute.primary || attribute.partialKey;
+    const auxiliary = attribute.translation?.kind === 'multivalued-table';
+    const hasComponents = model.conceptual.attributes.some(
+            item => item.parentAttributeId === attribute.id
+            );
+    const fixedStructure = auxiliary || hasComponents || key;
+    const fixedKey = attribute.ownerKind === 'relationship' || attribute.multivalued;
+    const flag = (label, field, disabled) => check(
+            label,
+            field,
+            attribute[field],
+            disabled ? 'disabled' : ''
+            );
+
+    return `<div class="dialog-fields attribute-definition">
+        <div class="parameter-fields">
+            ${propertyInput( 'Nombre:', 'name', attribute.name )}
+            <div data-type-cell>
+                <span>Tipo de datos</span>
+                ${typeSelector( model, attribute )}
+            </div>
+            <label>Estructura
+                <select data-field="structure" ${fixedStructure ? 'disabled' : ''}>
+                    ${options(
+                            [['simple', 'Simple'], ['composite', 'Compuesto']],
+                            attribute.structure
+                            )}
+                </select>
+            </label>
+        </div>
+        <div class="choice-fields">
+            ${flag( 'Clave', 'primary', fixedKey || attribute.partialKey )}
+            ${flag( 'Clave parcial', 'partialKey', fixedKey || attribute.primary )}
+            ${flag( 'Requerido', 'required', key )}
+            ${flag( 'Multivaluado', 'multivalued', auxiliary || key )}
+            ${flag( 'Derivado', 'derived', auxiliary )}
+        </div>
+        ${colorField( attribute.color )}
+        ${command( 'edit-attribute', 'Editar atributo y dominio…', 'pencil' )}
+        ${attribute.multivalued
+            ? command( 'materialize', 'Multivaluado → Tabla auxiliar…', 'table-2' )
+            : ''}
+        ${conceptualMaterializationSummary( model, attribute.id )}</div>`;
+    }
+
 function nativeProperties(
         model,
         state
@@ -756,18 +813,7 @@ function nativeProperties(
                 revisa su estado de traducción antes de exportar SQL.</p></div>`;
         }
     else if (attribute) {
-        content = `<div class="dialog-fields">
-            ${propertyInput( 'Nombre:', 'name', attribute.name )}
-            ${colorField( attribute.color )}
-            <p><strong>${escapeHTML( attribute.type )}</strong>
-                ${attribute.primary ? ' · Clave' : ''}${attribute.partialKey ? ' · Clave parcial' : ''}
-                ${attribute.multivalued ? ' · Multivaluado' : ''}${attribute.derived ? ' · Derivado' : ''}
-                ${attribute.structure === 'composite' ? ' · Compuesto' : ''}</p>
-            ${command( 'edit-attribute', 'Editar atributo y dominio…', 'pencil' )}
-            ${attribute.multivalued
-                ? command( 'materialize', 'Multivaluado → Tabla auxiliar…', 'table-2' )
-                : ''}
-            ${conceptualMaterializationSummary( model, attribute.id )}</div>`;
+        content = attributeDefinition( model, attribute );
         }
     else if (generalization) {
         content = `<p>Especialización ${generalization.disjoint ? 'disjunta' : 'solapada'}

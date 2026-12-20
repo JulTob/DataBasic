@@ -69,6 +69,105 @@ test( 'Arrastrar un rótulo FK conserva posición, historial y semántica con pa
     assert.match( reopened.element( '#viewport' ).innerHTML, /x="1100" y="850"/ );
     } );
 
+test( 'Atributo en entidad proyectada abre Definición y evita nombres repetidos', async () => {
+    const initial = setDiagramMode( exampleDocument(), 'chen' );
+    const owner = initial.tables[1];
+    owner.columns[1].name = 'Atributo';
+    const app = await applicationHarness( 500, JSON.stringify( initial ) );
+
+    await app.click({select: owner.id});
+    await app.click({category: 'notes'});
+    await app.click({action: 'properties'});
+    assert.equal( app.element( '#properties-pane' ).hidden, true );
+
+    await app.click({action: 'conceptual-attribute'});
+    await app.flushTimers();
+    const first = JSON.parse( app.saved() );
+    const attribute = first.conceptual.attributes[0];
+
+    assert.equal( app.element( '#dialog' ).open, false );
+    assert.equal( app.element( '#properties-pane' ).hidden, false );
+    assert.match( app.element( '#properties-body' ).innerHTML, /data-field="name"/ );
+    assert.equal( first.conceptual.attributes.length, 1 );
+    assert.equal( app.element( '#properties-name' ).textContent, `— ${attribute.name}` );
+    assert.equal( attribute.ownerKind, 'entity' );
+    assert.equal( attribute.ownerId, owner.id );
+    assert.ok( attribute.name.trim() );
+    assert.notEqual( attribute.name.toLowerCase(), 'atributo' );
+
+    await app.click({select: owner.id});
+    await app.click({action: 'conceptual-attribute'});
+    await app.flushTimers();
+    const second = JSON.parse( app.saved() );
+    const attributes = second.conceptual.attributes;
+
+    assert.equal( attributes.length, 2 );
+    assert.equal( attributes[1].ownerId, owner.id );
+    assert.ok( attributes[1].name.trim() );
+    assert.notEqual( attributes[1].name.toLowerCase(), attribute.name.toLowerCase() );
+    assert.equal( second.tables[1].columns.length, owner.columns.length + 2 );
+    assert.deepEqual( second.tables[0], initial.tables[0] );
+
+    await app.click({action: 'undo'});
+    await app.flushTimers();
+    assert.deepEqual( JSON.parse( app.saved() ), first );
+
+    await app.click({action: 'redo'});
+    await app.flushTimers();
+    assert.deepEqual( JSON.parse( app.saved() ), second );
+    } );
+
+test( 'Sin selección, Atributo permite elegir la entidad en el diálogo', async () => {
+    const initial = setDiagramMode( exampleDocument(), 'chen' );
+    const app = await applicationHarness( 500, JSON.stringify( initial ) );
+
+    await app.click({action: 'entity'});
+    await app.click({action: 'undo'});
+    assert.equal( app.element( '#properties-name' ).textContent, '' );
+
+    await app.click({action: 'conceptual-attribute'});
+    const dialog = app.element( '#dialog' );
+
+    assert.equal( dialog.open, true );
+    assert.match( dialog.innerHTML, /Nuevo atributo conceptual/ );
+    assert.ok( dialog.innerHTML.includes( `value="entity:${initial.tables[1].id}"` ) );
+    await app.click({action: 'close-dialog'});
+    await app.flushTimers();
+    assert.deepEqual( JSON.parse( app.saved() ), initial );
+    } );
+
+test( 'Marcar y desmarcar Derivado en Definición conserva la columna', async () => {
+    const initial = setDiagramMode( exampleDocument(), 'chen' );
+    const owner = initial.tables[0];
+    const app = await applicationHarness( 500, JSON.stringify( initial ) );
+
+    await app.click({select: owner.id});
+    await app.click({action: 'conceptual-attribute'});
+    app.change( {field: 'name'}, 'edad', 'text' );
+    await app.flushTimers();
+    const created = JSON.parse( app.saved() );
+
+    assert.equal( app.element( '#properties-name' ).textContent, '— edad' );
+    assert.equal( created.tables[0].columns.at( -1 ).name, 'edad' );
+    assert.equal( created.conceptual.attributes[0].type, 'NUMBER' );
+
+    app.change( {field: 'derived'}, true, 'checkbox' );
+    await app.flushTimers();
+    const derived = JSON.parse( app.saved() );
+
+    assert.equal( derived.conceptual.attributes[0].derived, true );
+    assert.equal( derived.conceptual.attributes[0].translation.kind, 'stored' );
+    assert.deepEqual( derived.tables[0].columns, created.tables[0].columns );
+
+    app.change( {field: 'derived'}, false, 'checkbox' );
+    await app.flushTimers();
+    const simple = JSON.parse( app.saved() );
+
+    assert.equal( simple.conceptual.attributes[0].derived, false );
+    assert.equal( simple.conceptual.attributes[0].translation.kind, 'column' );
+    assert.deepEqual( simple.tables[0].columns, created.tables[0].columns );
+    } );
+
 test( 'Multivaluado GUI materializa, deshace, rehace y reabre el JSON descargado', async () => {
     const app = await applicationHarness();
 
@@ -80,22 +179,21 @@ test( 'Multivaluado GUI materializa, deshace, rehace y reabre el JSON descargado
     const owner = created.conceptual.entities[0];
 
     await app.click({action: 'conceptual-attribute'});
-    app.submit({
-        owner: `entity:${owner.id}`,
-        name: 'telefono',
-        typeFamily: 'VARCHAR',
-        typeLength: '24',
-        structure: 'simple',
-        multivalued: 'on',
-        parentAttributeId: '',
-        derivation: '',
-        defaultValue: '',
-        notes: ''
-        });
+    assert.equal( app.element( '#dialog' ).open, false );
+    assert.match( app.element( '#properties-body' ).innerHTML, /data-field="multivalued"/ );
+
+    app.change( {field: 'name'}, 'telefono', 'text' );
+    app.change( {field: 'type'}, 'VARCHAR(24)', 'text' );
+    app.change( {field: 'multivalued'}, true, 'checkbox' );
     await app.flushTimers();
     const pending = JSON.parse( app.saved() );
     const attribute = pending.conceptual.attributes.at( -1 );
 
+    assert.equal( attribute.ownerId, owner.id );
+    assert.equal( attribute.name, 'telefono' );
+    assert.equal( attribute.type, 'VARCHAR(24)' );
+    assert.equal( attribute.multivalued, true );
+    assert.deepEqual( pending.tables[0].columns, created.tables[0].columns );
     assert.match( app.element( '#properties-body' ).innerHTML, /Multivaluado → Tabla auxiliar/ );
     await app.click({action: 'materialize'});
     assert.match( app.element( '#dialog' ).innerHTML, /PK: clave propietaria completa/ );
@@ -851,7 +949,6 @@ test( 'Las acciones de revisión y especialización abren y aplican el diálogo 
     for (const [action, title] of [
         ['validate', 'Comprobación del modelo'],
         ['generalization', 'Generalización / Especialización'],
-        ['conceptual-attribute', 'Nuevo atributo conceptual'],
         ['conceptual-relationship', 'Nueva relación conceptual'],
         ['alternate-key', 'Nueva clave alternativa']
         ]) {
@@ -970,7 +1067,10 @@ test( 'Compuesto y derivado aplican estrategias GUI y rechazan elección incompa
         parentAttributeId: '', derivation: '', defaultValue: '', notes: ''
         };
 
+    await app.click({select: ownerId});
     await app.click({action: 'conceptual-attribute'});
+    await app.click({action: 'edit-attribute'});
+    assert.match( app.element( '#dialog' ).innerHTML, /Propiedades del atributo/ );
     app.submit({
         ...common, name: 'direccion', structure: 'composite',
         attributeTranslation: 'flatten'
@@ -985,6 +1085,16 @@ test( 'Compuesto y derivado aplican estrategias GUI y rechazan elección incompa
         ...common, name: 'calle', typeFamily: 'VARCHAR', typeLength: '100',
         structure: 'simple', parentAttributeId: composite.id
         });
+    await app.click({select: composite.id});
+    app.change( {field: 'derived'}, true, 'checkbox' );
+    await app.flushTimers();
+    const changed = JSON.parse( app.saved() );
+    const address = changed.conceptual.attributes.find( item => item.id === composite.id );
+
+    assert.equal( address.derived, true );
+    assert.equal( address.translation.kind, 'flatten' );
+    assert.ok( changed.tables[0].columns.some( field => field.name === 'calle' ) );
+
     await app.click({action: 'conceptual-attribute'});
     app.submit({
         ...common, name: 'edad', structure: 'simple', derived: 'on',
