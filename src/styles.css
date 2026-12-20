@@ -1412,12 +1412,12 @@ a {
     overflow-wrap: anywhere;
     font-weight: 600;
     }
-.participation-list thead th:nth-child(2) {
-    width: 30%;
-    }
-.participation-list thead th:nth-child(3),
-.participation-list thead th:nth-child(4) {
+.participation-list thead th:nth-child(2),
+.participation-list thead th:nth-child(3) {
     width: 13%;
+    }
+.participation-list thead th:nth-child(4) {
+    width: 30%;
     }
 .participation-list input {
     min-width: 0;

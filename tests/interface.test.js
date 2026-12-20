@@ -292,6 +292,29 @@ test( 'Una N:N pendiente muestra roles y acceso a materialización sin fingir FK
     assert.match( translation, /data-action="materialize"/ );
     } );
 
+function assertParticipationOrder(
+        html,
+        count
+        ) {
+    const headings = [...html.matchAll( /<th scope="col">([^<]+)</g )];
+    const rows = [...html.matchAll( /<tr>\s*<th scope="row">.*?<\/tr>/gs )];
+
+    assert.deepEqual(
+            headings.map( match => match[1] ),
+            ['Entidad', 'Mínimo', 'Máximo', 'Cardinalidad (junto al rombo)', 'Rol']
+            );
+    assert.equal( rows.length, count );
+
+    for (const [row] of rows) {
+        const fields = [...row.matchAll( /data-field="([^"]+)"/g )];
+
+        assert.deepEqual(
+                fields.map( match => match[1] ),
+                ['min', 'max', 'cardinalityLabel', 'role']
+                );
+        }
+    }
+
 test( 'Cardinalidad muestra el máximo opuesto y protege las claves materializadas', () => {
     const state = interfaceState();
 
@@ -313,6 +336,7 @@ test( 'Cardinalidad muestra el máximo opuesto y protege las claves materializad
 
     const symbols = [...html.matchAll( /data-field="cardinalityLabel"\s+value="([^"]*)"/g )];
 
+    assertParticipationOrder( html, 2 );
     assert.deepEqual( symbols.map( match => match[1] ), ['1', 'N'] );
     assert.match( html, /máximo de la otra rama/ );
     assert.doesNotMatch( html, /data-field="cardinality"/ );
@@ -348,6 +372,7 @@ test( 'Cardinalidad ternaria distingue roles de una misma entidad y admite símb
     state.category = 'misc';
     const html = renderProperties( state.model, state );
 
+    assertParticipationOrder( html, 3 );
     assert.equal( (html.match( /placeholder="Pendiente"/g ) || []).length, 3 );
     assert.match( html, /Cardinalidad por combinación/ );
     assert.match( html, /aria-label="Rol · Socio · 1"/ );

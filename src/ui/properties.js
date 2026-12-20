@@ -719,13 +719,13 @@ function participationRow(
 
     return `<tr>
         <th scope="row">${name}</th>
-        <td><input aria-label="Cardinalidad (junto al rombo) · ${label}"
-            data-participation="${part.id}" data-field="cardinalityLabel"
-            value="${escapeHTML( symbol || '' )}" placeholder="${placeholder}"></td>
         <td><input aria-label="Mínimo · ${label}" type="number" min="0"
             data-participation="${part.id}" data-field="min" value="${part.min}"></td>
         <td><input aria-label="Máximo · ${label}" title="N indica muchos"
             data-participation="${part.id}" data-field="max" value="${part.max ?? 'N'}"></td>
+        <td><input aria-label="Cardinalidad (junto al rombo) · ${label}"
+            data-participation="${part.id}" data-field="cardinalityLabel"
+            value="${escapeHTML( symbol || '' )}" placeholder="${placeholder}"></td>
         <td><input aria-label="Rol · ${label}" data-participation="${part.id}"
             data-field="role" value="${escapeHTML( part.role )}"></td>
         </tr>`;
@@ -757,9 +757,9 @@ function relationshipCardinalityPanel(
         <table class="participation-list" aria-label="Participaciones, roles y límites">
             <thead><tr>
                 <th scope="col">Entidad</th>
-                <th scope="col">Cardinalidad (junto al rombo)</th>
                 <th scope="col">Mínimo</th>
                 <th scope="col">Máximo</th>
+                <th scope="col">Cardinalidad (junto al rombo)</th>
                 <th scope="col">Rol</th>
             </tr></thead>
             <tbody>${relation.participations.map(
