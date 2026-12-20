@@ -5,6 +5,7 @@ import {
     removeAlternateKey,
     formatDataType,
     getConceptualProjection,
+    participationName,
     isIdentifyingLink,
     conceptualStatus,
     addAssumption,
@@ -64,12 +65,6 @@ export function openDialog(
 
     const form = dialog.querySelector( 'form' );
     const synchronizeFields = () => {
-        const degree = form.querySelector( '[name="degree"]' );
-
-        for (const row of dialog.querySelectorAll?.( '[data-third-participant="true"]' ) || []) {
-            row.hidden = degree?.value !== '3';
-            }
-
         const family = form.querySelector( '[name="typeFamily"]' )?.value;
 
         for (const group of dialog.querySelectorAll?.( '[data-type-for]' ) || []) {
@@ -408,7 +403,8 @@ export function showHelp() {
             <li><strong>Guarda tu ejercicio.</strong> Archivo → Guardar descarga un archivo
                 DataBasic. El último ejercicio se recupera también desde este navegador.</li></ol>
             <p><strong>Crear una N:N o ternaria.</strong> En Diagrama, pulsa Relación,
-                elige participantes y roles y guarda pendiente. Añade sus atributos en
+                elige dos entidades o añade una tercera y pulsa Crear relación.
+                En Cardinalidad, escribe el nombre y ajusta los roles y límites. Añade sus atributos en
                 Atributos; en Correspondencias elige la clave y materializa la tabla asociativa.
                 En ternarias, Cardinalidad separa participación absoluta y cardinalidad por combinación.
                 Correspondencias distingue el contexto global/temporal de la identidad:
@@ -662,41 +658,42 @@ export function showConceptualAttributeDialog(
             );
     }
 
-function syncRelationshipFields(
-        form,
-        changed
-        ) {
-    const binary = form.elements.degree.value === '2';
-    const identifying = form.elements.identifying;
+function initialParticipations( values ) {
+    const ids = [values.get( 'entity0' ), values.get( 'entity1' )];
 
-    identifying.disabled = !binary;
-    identifying.closest( 'label' ).hidden = !binary;
-
-    for (const index of [0, 1]) {
-        const symbol = form.elements[`cardinality${index}`];
-        const opposite = form.elements[`max${1 - index}`];
-
-        if (!binary) {
-            symbol.placeholder = 'Pendiente';
-            continue;
-            }
-
-        if (changed === opposite) {
-            if ((opposite.value === '1') !== (symbol.value === '1')) {
-                symbol.value = '';
-                }
-            }
-        else if (changed === symbol || changed === form.elements.degree) {
-            if (symbol.value === '1') {
-                opposite.value = '1';
-                }
-            else if (symbol.value && opposite.value === '1') {
-                opposite.value = 'N';
-                }
-            }
-
-        symbol.placeholder = opposite.value === '1' ? '1' : 'N';
+    if (values.has( 'entity2' )) {
+        ids.push( values.get( 'entity2' ) );
         }
+
+    return ids.map(
+            (entityId, index) => ({
+                entityId,
+                role: ids.indexOf( entityId ) === ids.lastIndexOf( entityId )
+                    ? ''
+                    : `rol${index + 1}`,
+                ...(ids.length === 3 ? {cardinality: null} : {})
+                })
+            );
+    }
+
+function enableThirdParticipant() {
+    const dialog = document.querySelector( '#dialog' );
+    const toggle = dialog.querySelector( '[data-third-toggle]' );
+    const row = dialog.querySelector( '#third-participant' );
+    const select = row.querySelector( 'select' );
+
+    toggle.onclick = () => {
+        row.hidden = !row.hidden;
+        select.disabled = row.hidden;
+        toggle.setAttribute( 'aria-expanded', String( !row.hidden ) );
+        toggle.textContent = row.hidden
+            ? '+ Añadir tercera entidad'
+            : '− Quitar tercera entidad';
+
+        if (!row.hidden) {
+            select.focus();
+            }
+        };
     }
 
 export function showConceptualRelationshipDialog(
@@ -709,77 +706,36 @@ export function showConceptualRelationshipDialog(
         throw new Error( 'Crea primero las entidades participantes.' );
         }
 
+    const choices = entities.map( entity => [entity.id, entity.name] );
+    const first = entities.find( entity => entity.id === state.selectedId ) || entities[0];
+    const others = entities.filter( entity => entity !== first );
+
     openDialog(
             'Nueva relación conceptual',
             `<div class="dialog-fields relationship-dialog">
-            <div class="parameter-fields">
-            <label>Nombre<input name="name" required value="Participa"></label>
-            <label>Grado<select name="degree">${options(
-                    [[2, 'Binaria · 2 participaciones'], [3, 'Ternaria · 3 participaciones']],
-                    2
-                    )}</select></label></div>
-            ${check(
-                    'Vínculo identificador (rombo doble)',
-                    'identifying',
-                    false,
-                    'name="identifying"'
-                    )}
-            <p class="field-hint">Junto al rombo, 1 indica uno y otro símbolo (N, M…) indica muchos.
-                En una binaria se ajusta el máximo de la otra rama.
-                En una ternaria se indica la cardinalidad por combinación.</p>
-            ${[0, 1, 2].map(
-                    index => `<fieldset data-third-participant="${index === 2}">
-                        <legend>Participación ${index + 1}${index === 2 ? ' · sólo ternaria' : ''}</legend>
-                        <div class="parameter-fields">
-                        <label>Entidad<select name="entity${index}">${options(
-                                entities.map( entity => [entity.id, entity.name] ),
-                                entities[Math.min( index, entities.length - 1 )].id
-                                )}</select></label>
-                        <label>Cardinalidad<input name="cardinality${index}"
-                            placeholder="${index === 2 ? 'Pendiente' : 'N'}"></label>
-                        <label>Mínimo<input type="number" min="0" name="min${index}" value="0"></label>
-                        <label>Máximo<input name="max${index}" value="N"></label>
-                        <label>Rol<input name="role${index}" value="rol${index + 1}"></label>
-                        </div></fieldset>`
-                    ).join( '' )}
-            <p class="field-hint">Una entidad puede participar varias veces con roles distintos.
-                La relación se crea pendiente de su transformación en tablas.</p></div>`,
+            <label>Primera entidad<select name="entity0" autofocus>
+                ${options( choices, first.id )}</select></label>
+            <label>Segunda entidad<select name="entity1">
+                ${options( choices, others[0]?.id || first.id )}</select></label>
+            <label id="third-participant" hidden>Tercera entidad<select name="entity2" disabled>
+                ${options( choices, others[1]?.id || first.id )}</select></label>
+            <button type="button" data-third-toggle aria-expanded="false"
+                aria-controls="third-participant">+ Añadir tercera entidad</button></div>`,
             values => {
-                const participations = Array.from(
-                        {length: Number( values.get( 'degree' ) )},
-                        (_, index) => ({
-                            entityId: values.get( `entity${index}` ),
-                            role: values.get( `role${index}` ).trim(),
-                            min: Number( values.get( `min${index}` ) ),
-                            max: values.get( `max${index}` ).trim().toUpperCase() === 'N'
-                                ? null
-                                : Number( values.get( `max${index}` ) ),
-                            cardinalityLabel: values.get( `cardinality${index}` ) || ''
-                            })
-                        );
                 const next = addConceptualRelationship(
                         state.model,
-                        {
-                            name: values.get( 'name' ).trim(),
-                            participations,
-                            identifying: participations.length === 2 && values.has( 'identifying' )
-                            }
+                        {participations: initialParticipations( values )}
                         );
 
                 state.selectedId = next.conceptual.relationships.at( -1 ).id;
                 state.category = 'misc';
+                state.propertiesShown = true;
                 commit( next );
                 },
             'Crear relación'
             );
 
-    const form = document.querySelector( '#dialog form' );
-
-    // Wait for a complete maximum: the first digit of 10 must not erase a custom M.
-    form.addEventListener(
-            'change',
-            event => syncRelationshipFields( form, event.target )
-            );
+    enableThirdParticipant();
     }
 
 export function showMaterializationDialog(
@@ -839,7 +795,9 @@ export function showMaterializationDialog(
                     relation.translation?.kind || (identifying ? 'foreign-key' : 'association')
                     )}</select></label>
             ${relation.participations.length === 2 ? `<div data-translation-for="foreign-key"><label>Participación receptora de la FK<select name="childParticipationId">${options(
-                    relation.participations.map( part => [part.id, part.role] ),
+                    relation.participations.map(
+                            part => [part.id, participationName( state.model, part )]
+                            ),
                     relation.translation?.childParticipationId
                         || (identifying && child?.id) || relation.participations[0].id
                     )}</select></label>
@@ -854,7 +812,7 @@ export function showMaterializationDialog(
             <fieldset><legend>Identidad de cada ocurrencia · elección explícita</legend>
             ${relation.participations.map(
                     part => check(
-                            escapeHTML( `Clave de ${part.role}` ),
+                            escapeHTML( `Clave de ${participationName( state.model, part )}` ),
                             'participationKey',
                             key?.participationIds.includes( part.id ) || false,
                             `name="participationIds" value="${part.id}"`

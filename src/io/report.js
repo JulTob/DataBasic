@@ -4,7 +4,8 @@ import {
     documentAssumptions,
     elementLabel,
     getConceptualProjection,
-    participationCardinalityLetter
+    participationCardinalityLetter,
+    participationName
     } from '../domain/model.js';
 import {
     accessSchema,
@@ -249,13 +250,15 @@ function reportRelationshipDecision(
     if (decision.kind === 'foreign-key') {
         const child = relation.participations.find( item => item.id === decision.childParticipationId );
 
-        return `Transformación: clave foránea en el lado ${child?.role || 'receptor'}`
+        const receiver = child ? participationName( model, child ) : 'receptor';
+
+        return `Transformación: clave foránea en el lado ${receiver}`
             + `${decision.identifying ? ', identificadora (entra en la clave de la tabla que referencia)' : ''}.`;
         }
 
     const keyRoles = relation.participations
         .filter( item => decision.key?.participationIds.includes( item.id ) )
-        .map( item => item.role || item.entityId );
+        .map( item => participationName( model, item ) );
     const keyAttributes = model.conceptual.attributes
         .filter( item => decision.key?.attributeIds.includes( item.id ) )
         .map( item => item.name );

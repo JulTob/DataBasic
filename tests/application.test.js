@@ -322,6 +322,89 @@ test( 'La FK generada acepta CASCADE y conserva política tras rematerializar y 
     assert.match( reopened.element( '#dialog' ).innerHTML, /ON UPDATE CASCADE/ );
     } );
 
+async function nameRelationshipAndRoles(
+        app,
+        name,
+        roles
+        ) {
+    app.change( {field: 'name'}, name, 'text' );
+    await app.flushTimers();
+    const relation = JSON.parse( app.saved() ).conceptual.relationships.at( -1 );
+
+    for (const [index, part] of relation.participations.entries()) {
+        app.change( {participation: part.id, field: 'role'}, roles[index], 'text' );
+        }
+
+    await app.flushTimers();
+    return JSON.parse( app.saved() ).conceptual.relationships.at( -1 );
+    }
+
+test( 'Relación preselecciona la entidad y permite cancelar sin guardar', async () => {
+    const initial = setDiagramMode( exampleDocument(), 'chen' );
+    const app = await applicationHarness( 500, JSON.stringify( initial ) );
+    const selected = initial.tables[2].id;
+
+    await app.click({select: selected});
+    await app.click({action: 'conceptual-relationship'});
+    const dialog = app.element( '#dialog' );
+    const fields = [...dialog.innerHTML.matchAll( /name="([^"]+)"/g )];
+    const [first, second, third] = dialog.innerHTML.match( /<select\b.*?<\/select>/gs );
+
+    assert.deepEqual( fields.map( match => match[1] ), ['entity0', 'entity1', 'entity2'] );
+    assert.match( first, new RegExp( `value="${selected}"\\s+selected` ) );
+    assert.doesNotMatch( first + second, /disabled/ );
+    assert.match( third, /disabled/ );
+    assert.match( dialog.innerHTML, /data-third-toggle[^>]*>\s*\+?\s*Añadir tercera entidad/ );
+    assert.match( dialog.innerHTML, /<label[^>]*hidden[^>]*>[^<]*<select[^>]*name="entity2"/ );
+
+    await app.click({action: 'close-dialog'});
+    await app.flushTimers();
+    assert.equal( dialog.open, false );
+    assert.equal( app.writes.length, 0 );
+    assert.deepEqual( JSON.parse( app.saved() ), initial );
+    } );
+
+test( 'Relación abre Propiedades y distingue los roles de una reflexiva', async () => {
+    const initial = setDiagramMode( exampleDocument(), 'chen' );
+    const [first, second] = initial.tables;
+    const app = await applicationHarness( 500, JSON.stringify( initial ) );
+    const panel = app.element( '#properties-pane' );
+
+    await app.click({action: 'properties'});
+    assert.equal( panel.hidden, true );
+    await app.click({action: 'conceptual-relationship'});
+    app.submit({entity0: first.id, entity1: second.id});
+    await app.flushTimers();
+    const [binary] = JSON.parse( app.saved() ).conceptual.relationships;
+    const html = app.element( '#properties-body' ).innerHTML;
+
+    assert.equal( panel.hidden, false );
+    assert.equal( binary.name, 'Relación1' );
+    assert.match( html, /data-field="name"/ );
+    assert.match( html, /data-field="cardinalityLabel"/ );
+    assert.equal( binary.participations.length, 2 );
+
+    for (const part of binary.participations) {
+        assert.deepEqual( [part.role, part.min, part.max], ['', 0, null] );
+        }
+
+    await app.click({category: 'translation'});
+    await app.click({action: 'materialize'});
+    const dialog = app.element( '#dialog' ).innerHTML;
+
+    assert.ok( dialog.includes( `Clave de ${first.conceptualName}` ) );
+    assert.ok( dialog.includes( `Clave de ${second.conceptualName}` ) );
+    await app.click({action: 'close-dialog'});
+
+    await app.click({action: 'conceptual-relationship'});
+    app.submit({entity0: first.id, entity1: first.id});
+    await app.flushTimers();
+    const [, recursive] = JSON.parse( app.saved() ).conceptual.relationships;
+
+    assert.equal( recursive.name, 'Relación2' );
+    assert.deepEqual( recursive.participations.map( part => part.role ), ['rol1', 'rol2'] );
+    } );
+
 test( 'Ternaria GUI separa límites, identidad y contexto global o por período', async () => {
     const app = await applicationHarness();
 
@@ -337,20 +420,15 @@ test( 'Ternaria GUI separa límites, identidad y contexto global o por período'
 
     await app.click({action: 'conceptual-relationship'});
     app.submit({
-        name: 'Observa',
-        degree: '3',
         entity0: entities[0].id,
         entity1: entities[1].id,
-        entity2: entities[2].id,
-        role0: 'persona',
-        role1: 'instrumento',
-        role2: 'sesion',
-        min0: '0', max0: 'N',
-        min1: '0', max1: 'N',
-        min2: '0', max2: 'N'
+        entity2: entities[2].id
         });
-    await app.flushTimers();
-    const relation = JSON.parse( app.saved() ).conceptual.relationships[0];
+    const relation = await nameRelationshipAndRoles(
+            app,
+            'Observa',
+            ['persona', 'instrumento', 'sesion']
+            );
 
     assert.match( app.element( '#properties-body' ).innerHTML, /Cardinalidad/ );
     assert.deepEqual(
@@ -894,15 +972,9 @@ test( 'Chen edita N:N entre tablas existentes y materializa una clave elegida', 
 
     await app.click({mode: 'chen'});
     await app.click({action: 'conceptual-relationship'});
-    app.submit({
-        name: 'Lectura', degree: '2',
-        entity0: original.tables[0].id, role0: 'lector', min0: '0', max0: 'N',
-        entity1: original.tables[2].id, role1: 'obra', min1: '0', max1: 'N'
-        });
-    await app.flushTimers();
-
+    app.submit({entity0: original.tables[0].id, entity1: original.tables[2].id});
+    const relation = await nameRelationshipAndRoles( app, 'Lectura', ['lector', 'obra'] );
     let saved = JSON.parse( app.saved() );
-    const relation = saved.conceptual.relationships.at( -1 );
 
     assert.equal( saved.tables.length, original.tables.length );
     assert.equal( relation.translation, null );
@@ -1170,13 +1242,15 @@ test( 'Una ternaria GUI conserva sus tres roles y el período en la clave elegid
     await app.click({mode: 'chen'});
     await app.click({action: 'conceptual-relationship'});
     app.submit({
-        name: 'Participa', degree: '3',
-        entity0: initial.tables[0].id, role0: 'socio', min0: '0', max0: 'N',
-        entity1: initial.tables[1].id, role1: 'prestamo', min1: '0', max1: 'N',
-        entity2: initial.tables[2].id, role2: 'libro', min2: '0', max2: 'N'
+        entity0: initial.tables[0].id,
+        entity1: initial.tables[1].id,
+        entity2: initial.tables[2].id
         });
-    await app.flushTimers();
-    const relation = JSON.parse( app.saved() ).conceptual.relationships[0];
+    const relation = await nameRelationshipAndRoles(
+            app,
+            'Participa',
+            ['socio', 'prestamo', 'libro']
+            );
 
     await app.click({action: 'conceptual-attribute'});
     app.submit({
@@ -1544,7 +1618,7 @@ function cardinalityLabels( app ) {
                 )?.text ?? null );
     }
 
-async function hotelRelationship( {weak = true, identifying = false} = {} ) {
+async function hotelRelationship( {weak = true} = {} ) {
     let model = setDiagramMode( emptyDocument( 'course' ), 'chen' );
 
     model = addConceptualEntity( model, {name: 'Hotel'} );
@@ -1553,21 +1627,14 @@ async function hotelRelationship( {weak = true, identifying = false} = {} ) {
     const app = await applicationHarness( 500, JSON.stringify( model ) );
 
     await app.click({action: 'conceptual-relationship'});
-    app.submit({
-        name: 'Contiene',
-        degree: '2',
-        entity0: hotel.id,
-        role0: 'hotel',
-        min0: '0',
-        max0: '1',
-        cardinality0: '1',
-        entity1: room.id,
-        role1: 'habitacion',
-        min1: '1',
-        max1: 'N',
-        cardinality1: 'M',
-        ...(identifying ? {identifying: 'on'} : {})
-        });
+    app.submit({entity0: hotel.id, entity1: room.id});
+    const link = await nameRelationshipAndRoles( app, 'Contiene', ['hotel', 'habitacion'] );
+    const [owner, child] = link.participations;
+
+    app.change( {participation: owner.id, field: 'max'}, '1', 'text' );
+    app.change( {participation: child.id, field: 'min'}, '1', 'number' );
+    app.change( {participation: owner.id, field: 'cardinalityLabel'}, '1', 'text' );
+    app.change( {participation: child.id, field: 'cardinalityLabel'}, 'M', 'text' );
     await app.flushTimers();
 
     return app;
@@ -1578,6 +1645,7 @@ test( 'La cardinalidad binaria ajusta el máximo opuesto y respeta los mínimos'
     const created = JSON.parse( app.saved() );
     const [hotel, room] = created.conceptual.relationships[0].participations;
 
+    assert.equal( created.conceptual.relationships[0].name, 'Contiene' );
     assert.deepEqual( cardinalityLabels( app ), ['1', 'M'] );
     assert.deepEqual( [hotel.min, hotel.max], [0, null] );
     assert.deepEqual( [room.min, room.max], [1, 1] );
@@ -1647,7 +1715,10 @@ test( 'Cardinalidad permite poner y quitar el rombo doble sin materializar tabla
     } );
 
 test( 'Se puede dibujar un rombo doble pendiente sin inventar una entidad débil', async () => {
-    const app = await hotelRelationship( {weak: false, identifying: true} );
+    const app = await hotelRelationship( {weak: false} );
+
+    app.change( {field: 'identifying'}, true, 'checkbox' );
+    await app.flushTimers();
     const saved = JSON.parse( app.saved() );
     const reopened = await applicationHarness( 500, app.saved() );
 
@@ -1672,19 +1743,22 @@ test( 'Una ternaria conserva la cardinalidad por combinación al crearla y edita
     const app = await applicationHarness( 500, JSON.stringify( initial ) );
 
     await app.click({action: 'conceptual-relationship'});
-    app.submit({
-        name: 'UsoMensual', degree: '3',
-        entity0: first, role0: 'operador', min0: '0', max0: 'N',
-        entity1: second, role1: 'recurso', min1: '1', max1: 'N',
-        entity2: third, role2: 'contexto', min2: '0', max2: '1',
-        cardinality0: '1',
-        cardinality1: 'Ω',
-        cardinality2: ''
-        });
+    app.submit({entity0: first, entity1: second, entity2: third});
+    const relation = await nameRelationshipAndRoles(
+            app,
+            'UsoMensual',
+            ['operador', 'recurso', 'contexto']
+            );
+    const [operator, resource, context] = relation.participations;
+    const target = {participation: resource.id, field: 'cardinalityLabel'};
+
+    app.change( {participation: resource.id, field: 'min'}, '1', 'number' );
+    app.change( {participation: context.id, field: 'max'}, '1', 'text' );
+    app.change( {participation: operator.id, field: 'cardinalityLabel'}, '1', 'text' );
+    app.change( target, 'Ω', 'text' );
     await app.flushTimers();
 
     const roles = JSON.parse( app.saved() ).conceptual.relationships[0].participations;
-    const target = {participation: roles[1].id, field: 'cardinalityLabel'};
 
     assert.deepEqual( roles.map( part => part.cardinality ), ['one', 'many', null] );
     assert.deepEqual( roles.map( part => part.max ), [null, null, 1] );

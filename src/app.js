@@ -649,6 +649,27 @@ function createConceptualAttribute() {
             {x: owner.x, y: owner.y + owner.height + 60}
             );
 
+    focusPropertyName();
+    }
+
+function createConceptualRelationship() {
+    showConceptualRelationshipDialog(
+            state,
+            next => {
+                commit( next );
+                revealSelected();
+
+                // The properties panel only accepts focus once the modal closes.
+                document.querySelector( '#dialog' ).addEventListener(
+                        'close',
+                        focusPropertyName,
+                        {once: true}
+                        );
+                }
+            );
+    }
+
+function focusPropertyName() {
     const name = document.querySelector( '#properties-body input[data-field="name"]' );
 
     name.focus?.();
@@ -1042,13 +1063,7 @@ async function act(
             render();
             break;
         case 'conceptual-relationship':
-            showConceptualRelationshipDialog(
-                    state,
-                    next => {
-                        commit( next );
-                        revealSelected();
-                        }
-                    );
+            createConceptualRelationship();
             break;
         case 'conceptual-attribute':
             createConceptualAttribute();
@@ -1067,7 +1082,7 @@ async function act(
             break;
         case 'relationship':
             if (state.model.display.mode === 'chen') {
-                showConceptualRelationshipDialog( state, commit );
+                createConceptualRelationship();
                 break;
                 }
 

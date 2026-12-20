@@ -136,6 +136,22 @@ test( 'La memoria lleva el alumno, el tipo de cada relación, las subclases y la
     assert.match( reportToMarkdown( buildDesignReport( company ) ), /### Dirige — relación binaria 1:1/ );
     } );
 
+test( 'La memoria nombra a las entidades cuando no hay roles explícitos', async () => {
+    const example = new URL( '../examples/01-nn.databasic.json', import.meta.url );
+    const model = parseDocument( await readFile( example, 'utf8' ) );
+
+    for (const relation of model.conceptual.relationships) {
+        for (const part of relation.participations) {
+            part.role = '';
+            }
+        }
+
+    const markdown = reportToMarkdown( buildDesignReport( model ) );
+
+    assert.match( markdown, /clave foránea en el lado Sesion/ );
+    assert.match( markdown, /clave formada por Persona, Instrumento/ );
+    } );
+
 test( 'El ZIP guarda los archivos sin compresión, con CRC-32 y nombres UTF-8', () => {
     assert.equal( crc32( new TextEncoder().encode( '123456789' ) ), 0xCBF43926, 'valor de control del CRC-32' );
 

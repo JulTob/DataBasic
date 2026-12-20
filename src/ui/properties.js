@@ -707,20 +707,26 @@ function participationRow(
         part
         ) {
     const entity = entities.find( item => item.id === part.entityId );
-    const name = escapeHTML( entity?.name || part.entityId );
+    const name = escapeHTML( entity?.name || 'Entidad' );
+    const occurrences = relation.participations.filter(
+            item => item.entityId === part.entityId
+            );
+    const label = occurrences.length > 1
+        ? `${name} · ${occurrences.indexOf( part ) + 1}`
+        : name;
     const symbol = participationCardinalityLetter( relation, part );
     const placeholder = relation.participations.length === 2 ? 'Automática' : 'Pendiente';
 
     return `<tr>
         <th scope="row">${name}</th>
-        <td><input aria-label="Cardinalidad (junto al rombo) · ${name}"
+        <td><input aria-label="Cardinalidad (junto al rombo) · ${label}"
             data-participation="${part.id}" data-field="cardinalityLabel"
             value="${escapeHTML( symbol || '' )}" placeholder="${placeholder}"></td>
-        <td><input aria-label="Mínimo · ${name}" type="number" min="0"
+        <td><input aria-label="Mínimo · ${label}" type="number" min="0"
             data-participation="${part.id}" data-field="min" value="${part.min}"></td>
-        <td><input aria-label="Máximo · ${name}" title="N indica muchos"
+        <td><input aria-label="Máximo · ${label}" title="N indica muchos"
             data-participation="${part.id}" data-field="max" value="${part.max ?? 'N'}"></td>
-        <td><input aria-label="Rol · ${name}" data-participation="${part.id}"
+        <td><input aria-label="Rol · ${label}" data-participation="${part.id}"
             data-field="role" value="${escapeHTML( part.role )}"></td>
         </tr>`;
     }
@@ -741,7 +747,10 @@ function relationshipCardinalityPanel(
         ? 'El símbolo ajusta el máximo de la otra rama. Borra el símbolo para usar el automático.'
         : 'Cardinalidad por combinación de los otros roles. Deja el símbolo en blanco si está pendiente.';
 
-    return `${identifying}
+    return `<div class="relationship-definition">
+            ${propertyInput( 'Nombre:', 'name', relation.name )}
+            ${identifying}
+        </div>
         ${binary && relation.translation
             ? '<span class="field-hint">Relación ya materializada. Consulta Correspondencias.</span>'
             : ''}

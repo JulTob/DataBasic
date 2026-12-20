@@ -280,6 +280,7 @@ test( 'Una N:N pendiente muestra roles y acceso a materialización sin fingir FK
     assert.match( roles, /data-category="misc"[^>]*>Cardinalidad</ );
     assert.doesNotMatch( roles, /Varios|Letra junto al rombo/ );
     assert.match( roles, /Participaciones, roles y límites/ );
+    assert.match( roles, /class="relationship-definition".*data-field="name" value="Lectura"/s );
     assert.match( roles, /data-field="identifying"\s*>\s*Vínculo identificador \(rombo doble\)/ );
     assert.match( roles, /value="lector"/ );
     assert.match( roles, /value="N"/ );
@@ -331,14 +332,17 @@ test( 'Cardinalidad muestra el máximo opuesto y protege las claves materializad
     assert.match( materialized, /Consulta Correspondencias/ );
     } );
 
-test( 'Cardinalidad ternaria ofrece un símbolo por combinación y permite dejarlo pendiente', () => {
+test( 'Cardinalidad ternaria distingue roles de una misma entidad y admite símbolos pendientes', () => {
     const state = interfaceState();
+    const [member, , book] = state.model.tables;
 
     state.model = addConceptualRelationship( setDiagramMode( state.model, 'chen' ), {
-        name: 'Lectura',
-        participations: state.model.tables.map(
-                table => ({entityId: table.id, cardinality: null})
-                )
+        name: 'Recomienda',
+        participations: [
+            {entityId: member.id, role: 'emisor', cardinality: null},
+            {entityId: book.id, role: 'obra', cardinality: null},
+            {entityId: member.id, role: 'receptor', cardinality: null}
+            ]
         });
     state.selectedId = state.model.conceptual.relationships.at( -1 ).id;
     state.category = 'misc';
@@ -346,6 +350,9 @@ test( 'Cardinalidad ternaria ofrece un símbolo por combinación y permite dejar
 
     assert.equal( (html.match( /placeholder="Pendiente"/g ) || []).length, 3 );
     assert.match( html, /Cardinalidad por combinación/ );
+    assert.match( html, /aria-label="Rol · Socio · 1"/ );
+    assert.match( html, /aria-label="Rol · Libro"/ );
+    assert.match( html, /aria-label="Rol · Socio · 2"/ );
     assert.doesNotMatch( html, /data-field="identifying"|data-field="cardinality"/ );
     } );
 

@@ -370,6 +370,19 @@ export function changeDocument(
     return next;
     }
 
+function numberedName(
+        items,
+        prefix
+        ) {
+    let number = 1;
+
+    while (items.some( item => item.name === `${prefix}${number}` )) {
+        number += 1;
+        }
+
+    return `${prefix}${number}`;
+    }
+
 export function addTable(
         model,
         kind = 'entity',
@@ -379,16 +392,12 @@ export function addTable(
             model,
             next => {
                 const prefix = kind === 'view' ? 'Vista' : 'Entidad';
-                let number = 1;
-
-                while (next.tables.some( table => table.name === `${prefix}${number}` )) {
-                    number += 1;
-                    }
+                const name = numberedName( next.tables, prefix );
 
                 next.tables.push({
                     id: newId(),
-                    name: `${prefix}${number}`,
-                    conceptualName: `${prefix}${number}`,
+                    name,
+                    conceptualName: name,
                     syncNames: true,
                     namespace: '',
                     kind,
@@ -2085,6 +2094,29 @@ export function documentAssumptions( model ) {
     return model.assumptions || [];
     }
 
+function conceptualEntityName(
+        model,
+        id
+        ) {
+    const entity = model.conceptual.entities.find( item => item.id === id );
+
+    if (entity) {
+        return entity.name;
+        }
+
+    const table = model.tables.find( item => item.id === id );
+
+    return table?.conceptualName || table?.name || 'Entidad sin nombre';
+    }
+
+/** A role is optional when the entity alone identifies the participation. */
+export function participationName(
+        model,
+        part
+        ) {
+    return part.role.trim() || conceptualEntityName( model, part.entityId );
+    }
+
 /** A readable name for the element an assumption refers to, or null. */
 export function elementLabel(
         model,
@@ -2115,7 +2147,7 @@ export function elementLabel(
         const participation = item.participations.find( part => part.id === id );
 
         if (participation) {
-            return `Participación ${item.name} · ${participation.role || participation.entityId}`;
+            return `Participación ${item.name} · ${participationName( model, participation )}`;
             }
         }
 
@@ -3128,7 +3160,10 @@ export function addConceptualRelationship(
             next => {
                 const relation = {
                     id: newId(),
-                    name: definition.name || 'Relacion',
+                    name: definition.name || numberedName(
+                            next.conceptual.relationships,
+                            'Relación'
+                            ),
                     notes: definition.notes || '',
                     participations: (definition.participations || []).map(
                             part => ({
@@ -4180,7 +4215,7 @@ export function conceptualStatus( model ) {
             if (lost.length) {
                 report(
                         'documentary',
-                        `${relation.name}, rol ${part.role || part.entityId}: participación (${part.min},${part.max ?? 'N'}); `
+                        `${relation.name}, rol ${participationName( model, part )}: participación (${part.min},${part.max ?? 'N'}); `
                             + `las tablas no imponen ${lost.join( ' ni ' )}.`,
                         relation.id
                         );
@@ -4248,9 +4283,7 @@ export function conceptualStatus( model ) {
             }
         }
 
-    const entityName = id => model.conceptual.entities.find( item => item.id === id )?.name
-        || model.tables.find( item => item.id === id )?.conceptualName
-        || 'Entidad sin nombre';
+    const entityName = id => conceptualEntityName( model, id );
 
     for (const item of model.conceptual.generalizations) {
         const materialized = item.translation?.kind === 'class-tables';

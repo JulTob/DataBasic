@@ -1356,21 +1356,31 @@ a {
     width: 100%;
     }
 .relationship-dialog {
-    width: min( 680px, 81vw );
+    width: min( 400px, 80vw );
+    gap: 14px;
     }
-.relationship-dialog .parameter-fields {
-    grid-template-columns: 1fr 1fr;
-    margin-block: 0;
+.relationship-dialog [data-third-toggle] {
+    align-self: flex-start;
+    border: 0;
+    padding: 4px 2px;
+    background: transparent;
+    color: var( --color-accent-strong );
     }
-.relationship-dialog fieldset .parameter-fields {
-    grid-template-columns: 2fr 1.25fr 0.8fr 0.8fr 1.25fr;
+.relationship-dialog [data-third-toggle]:hover {
+    text-decoration: underline;
     }
-.relationship-dialog label,
-.relationship-dialog select {
-    min-width: 0;
+#app:has(.participation-list tbody tr:nth-child(3)) {
+    --properties-height: 270px;
     }
-.relationship-dialog .field-hint {
-    margin-block: 0;
+.relationship-definition {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    }
+.relationship-definition .property-field {
+    grid-template-columns: auto minmax( 120px, 240px );
+    margin-bottom: 0;
     }
 .attribute-definition .parameter-fields {
     margin-block: 0;
