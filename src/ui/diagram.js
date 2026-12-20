@@ -1,6 +1,7 @@
 import {
     accessColumnDefinition,
-    accessRelationshipDefinition
+    accessRelationshipDefinition,
+    physicalRelationshipSummary
     } from '../domain/access.js';
 import { escapeHTML } from './html.js';
 import {
@@ -206,10 +207,10 @@ function diagramTable(
 
 /* ---------- the Tablas view: fields and relationships ---------- */
 
-/** A small key, like the one Access draws beside primary key fields. */
+/** A key marks each field in the primary key. */
 const ACCESS_KEY_GLYPH = 'M2,5 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M8,5 L17,5 M14,5 L14,8 M17,5 L17,9';
 
-/** The Access label of a field type: «Texto corto (50)», «Número (Entero largo)». */
+/** Physical type with its size, when applicable. */
 export function accessTypeLabel( definition ) {
     if (definition.accessType === 'Número') {
         return `Número (${definition.fieldSize})`;
@@ -242,7 +243,7 @@ function diagramAccessRows(
                 return `<g ${diagramReferenceAttributes( ref )}
                     class="column-target ${selectedId === field.id ? 'selected-column' : ''}"
                     role="button" tabindex="0" aria-label="Campo ${escapeHTML( field.name )}, ${escapeHTML( label )}">
-                    <title>${escapeHTML( field.name )}: ${escapeHTML( label )}${definition.overridden.length ? ' · ajustado' : ' · derivado'}</title>
+                    <title>${escapeHTML( field.name )} · ${escapeHTML( label )} · ${definition.overridden.length ? 'ajustado para exportar' : 'derivado del modelo'}</title>
                     <rect class="column-hit" x="1" y="${row.y + 1}"
                         width="${node.width - 2}" height="${row.height - 2}"/>
                     ${field.primary ? `<path class="access-key" transform="translate(12,${row.y + 10})" d="${ACCESS_KEY_GLYPH}"/>` : ''}
@@ -275,7 +276,7 @@ function diagramAccessTable(
         class="entity access-entity ${selected ? 'selected' : ''} ${parentId === table.id ? 'connect-parent' : ''}"
         transform="translate(${node.x},${node.y})" tabindex="0" role="button"
         aria-label="${table.kind === 'view' ? 'Consulta' : 'Tabla'} ${escapeHTML( table.name )}">
-        <title>${escapeHTML( table.name )} · selecciona un campo para editarlo</title>
+        <title>${escapeHTML( table.name )} · selecciona un campo para revisar su tipo y sus reglas</title>
         <rect class="table-shadow" x="0" y="4" width="${node.width}" height="${node.height}"/>
         <rect class="access-header" width="${node.width}" height="${header}"/>
         ${diagramTextLines( title, 10, 21, 'access-title', 20 )}
@@ -288,7 +289,7 @@ function diagramAccessTable(
         </g>`;
     }
 
-/** «1» or «∞» a little way along the line from the table, as in Access. */
+/** Keep the maximum cardinality label clear of the table border. */
 function diagramAccessEnd(
         endpoint,
         neighbor,
@@ -315,7 +316,7 @@ function diagramAccessLink(
         data-integrity="${definition.enforce}"
         class="relationship ${relation.id === selectedId ? 'selected' : ''}"
         role="button" tabindex="0" aria-label="Relación ${escapeHTML( relation.name )}">
-        <title>${escapeHTML( edge.parent.table.name )} (1) → ${escapeHTML( edge.child.table.name )} (${many})${definition.enforce ? ' · integridad referencial' : ' · sin integridad referencial'}</title>
+        <title>${escapeHTML( physicalRelationshipSummary( definition ) )}</title>
         <path class="relation-hit" d="${diagramPath( points )}"/>
         <path class="relation-line" d="${diagramPath( points )}"
             ${definition.enforce ? '' : 'stroke-dasharray="7 5"'}/>

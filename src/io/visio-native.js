@@ -14,7 +14,7 @@ function visioNativeWindowsImport( objects, relations ) {
     var source = files.BuildPath( root, 'Origen.accdb' );
 
     function notice( message, buttons ) {
-        return shell.Popup( message, 0, 'DataBasic - Visio 2010', buttons );
+        return shell.Popup( message, 0, 'DataBasic · Importación del modelo', buttons );
     }
 
     function openVisio2010() {
@@ -150,7 +150,8 @@ function visioNativeWindowsImport( objects, relations ) {
             + 'Marca la opción de añadir automáticamente las formas a la página.\n\n'
             + 'En las opciones de documento selecciona IDEF1X, nombres físicos y todas las columnas. '
             + 'En Propiedades de base de datos, contrasta las cardinalidades con Diccionario.txt. '
-            + 'Para cada vista, comprueba el SQL y el orden de las columnas con la consulta de Access.\n\n'
+            + 'Para cada vista, contrasta el SQL y el orden de las columnas '
+            + 'con la consulta guardada en Origen.accdb.\n\n'
             + 'Al terminar la importación, vuelve a esta ventana y pulsa Aceptar.';
         while (notice( instructions, 1 ) === 1) {
             var absent = missingObjects( doc );
@@ -225,8 +226,8 @@ const VISIO_NATIVE_GUIDE = [
     '   Access y ODBC exponen tipos físicos. Ajusta los tipos portables del curso en Visio y verifica',
     '   en cada relación, el número de hijos que admite cada padre y la obligatoriedad de la referencia.',
     '6. En las propiedades de cada vista, coteja el SELECT y el orden de las columnas con la consulta',
-    '   guardada de Origen.accdb. Compara los tipos y la nulabilidad inferidos por ODBC con la declaración',
-    '   lógica de Diccionario.txt. Si no hay columnas declaradas, usa la proyección de la consulta de Access.',
+    '   guardada en Origen.accdb. Compara los tipos y la nulabilidad inferidos por ODBC con la declaración',
+    '   lógica de Diccionario.txt. Si no hay columnas declaradas, usa la proyección de esa consulta.',
     '7. Guarda el documento de la plantilla como Visio Drawing (*.vsd). Ábrelo otra vez y revisa',
     '   Propiedades de base de datos. Para entregar, utiliza ese archivo y la base/documento solicitados.',
     '',

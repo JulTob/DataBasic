@@ -46,9 +46,8 @@ export const DATA_TYPES = [
     ];
 
 /**
- * Standard types offered in the Columns grid, grouped as Visio groups its
- * portable data types (text, numeric, temporal, logical, raw, other). The
- * course profile only offers the four families the practice allows.
+ * The Columns grid groups portable data types by family. The course
+ * profile only offers the four families the practice allows.
  */
 export const STANDARD_TYPE_GROUPS = [
     {
@@ -121,10 +120,9 @@ export const ASSUMPTION_KINDS = [
     ];
 
 /*
- * The physical layer for Microsoft Access. The document stores only what
- * the author overrides; everything else is derived from the relational
- * column, relationship or table (see domain/access.js). The vocabulary is
- * the one Access shows in its table design view.
+ * Field types supported by the export formats. The document stores only
+ * the author's overrides. The remaining settings are derived from the
+ * relational column, relationship or table (see domain/access.js).
  */
 export const ACCESS_TYPES = [
     'Texto corto', 'Texto largo', 'Número', 'Fecha/Hora', 'Moneda',

@@ -1,6 +1,7 @@
 import {
     ACCESS_COMPATIBILITY_HEADING,
     accessSchema,
+    physicalRelationshipSummary,
     requireExportableForAccess
     } from '../domain/access.js';
 import {
@@ -31,6 +32,9 @@ import {
 /* ---------- VBA module with DAO ---------- */
 
 const VBA_MODULE_NAME = 'DataBasic_Esquema';
+
+export const VBA_RUN_INSTRUCTION = 'Ejecuta solo módulos de origen verificado. '
+    + 'Sitúa el cursor en CrearEsquema y pulsa F5.';
 
 const VBA_TYPES = {
     'Texto corto': {constant: 'dbText', sized: true},
@@ -83,7 +87,10 @@ export function windows1252Bytes( text ) {
         const byte = code < 0x80 || code >= 0xA0 && code <= 0xFF ? code : WINDOWS_1252_EXTRA.get( code );
 
         if (byte === undefined) {
-            throw new Error( `El módulo de Access no admite el carácter «${plain[index]}»: Access 2010 lee los módulos en Windows-1252. Cámbialo en el modelo.` );
+            throw new Error(
+                    `El archivo .bas usa Windows-1252 y no admite el carácter «${plain[index]}». `
+                    + 'Cámbialo en el modelo.'
+                    );
             }
 
         bytes[index] = byte;
@@ -128,7 +135,7 @@ function vbaHeader( schema ) {
         "'   1. Abre Access y crea una base de datos en blanco.",
         "'   2. Pulsa Alt+F11 y usa Archivo → Importar archivo para traer este módulo.",
         "'      (Si prefieres pegar el texto en un módulo nuevo, borra antes la primera línea «Attribute VB_Name».)",
-        "'   3. Sitúa el cursor dentro de CrearEsquema y pulsa F5. Acepta habilitar el contenido si Access lo pide.",
+        `'   3. ${VBA_RUN_INSTRUCTION}`,
         "'   4. Revisa Herramientas de base de datos → Relaciones.",
         `'   Crea ${schema.tables.length} tablas, ${schema.relationships.length} relaciones y ${schema.views.length} consultas.`
         ];
@@ -348,7 +355,7 @@ function vbaFieldPropertyLines( field ) {
     return lines.length ? ['', ...lines] : [];
     }
 
-/** The same properties the Asistente para búsquedas sets on a foreign key field. */
+/** Lookup properties for a foreign key field. */
 function vbaLookupLines( relation ) {
     const pair = relation.pairs[0];
     const target = `tdf.Fields(${vbaString( pair.childColumn )})`;
@@ -404,14 +411,8 @@ function vbaRelationLines( relation ) {
             }
         }
 
-    const summary = [
-        relation.enforce ? 'integridad referencial' : 'sin integridad referencial',
-        relation.enforce && relation.cascadeUpdate ? 'actualizar en cascada' : null,
-        relation.enforce && relation.cascadeDelete ? 'eliminar en cascada' : 'eliminación restringida',
-        relation.oneToOne ? 'uno a uno' : 'uno a varios'
-        ].filter( Boolean ).join( ' · ' );
     const lines = [
-        `    ' ${vbaComment( relation.parentTable )} (1) → ${vbaComment( relation.childTable )} (${relation.oneToOne ? '1' : '∞'}) · ${vbaComment( summary )}`,
+        `    ' ${vbaComment( physicalRelationshipSummary( relation ) )}`,
         `    Set rel = db.CreateRelation(${vbaString( relation.name )}, ${vbaString( relation.parentTable )}, ${vbaString( relation.childTable )}, ${attributes.join( ' + ' ) || '0'})`
         ];
 
@@ -669,7 +670,11 @@ function jetDesignViewNotes( schema ) {
         }
 
     for (const relation of schema.relationships.filter( item => item.lookup )) {
-        lines.push( `  ${relation.childTable}.${relation.pairs[0].childColumn}: Asistente para búsquedas sobre ${relation.parentTable}, mostrando ${relation.displayColumn || relation.pairs[0].parentColumn}` );
+        lines.push(
+                `  ${relation.childTable}.${relation.pairs[0].childColumn}: `
+                + `campo de búsqueda sobre ${relation.parentTable}, `
+                + `mostrando ${relation.displayColumn || relation.pairs[0].parentColumn}`
+                );
         }
 
     for (const view of schema.views) {

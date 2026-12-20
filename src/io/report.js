@@ -10,7 +10,8 @@ import {
 import {
     ACCESS_COMPATIBILITY_HEADING,
     accessSchema,
-    accessStatus
+    accessStatus,
+    physicalRelationshipSummary
     } from '../domain/access.js';
 import {
     dataStatus,
@@ -404,7 +405,7 @@ function reportAccessSize( field ) {
     return Number.isInteger( field.fieldSize ) ? String( field.fieldSize ) : '—';
     }
 
-/** The tables as Access will hold them: fields with their properties, then the relationships. */
+/** Physical settings for the fields and relationships in the export. */
 function reportPhysicalSection( model ) {
     const schema = accessSchema( model );
     const blocks = [];
@@ -436,13 +437,16 @@ function reportPhysicalSection( model ) {
         blocks.push( reportParagraph( 'Todavía no hay tablas.' ) );
         }
 
-    const relations = schema.relationships.map(
-            relation => `${relation.childTable} → ${relation.parentTable} (${relation.oneToOne ? 'uno a uno' : 'uno a varios'}): `
-                + `${relation.enforce ? 'exigir integridad referencial' : 'sin integridad referencial'}`
-                + `${relation.enforce && relation.cascadeUpdate ? ', actualizar en cascada' : ''}`
-                + `${relation.enforce && relation.cascadeDelete ? ', eliminar en cascada' : ', eliminación restringida'}`
-                + `${relation.lookup ? `; campo de búsqueda que muestra ${relation.displayColumn || relation.pairs[0].parentColumn}` : ''}.`
-            );
+    const relations = schema.relationships.map( relation => {
+        const summary = physicalRelationshipSummary( relation );
+
+        if (!relation.lookup) {
+            return `${summary}.`;
+            }
+
+        const field = relation.displayColumn || relation.pairs[0].parentColumn;
+        return `${summary} · campo de búsqueda que muestra ${field}.`;
+        } );
 
     blocks.push( reportParagraph( 'Relaciones e integridad referencial' ) );
     blocks.push( relations.length ? reportList( relations ) : reportParagraph( 'Ninguna.' ) );

@@ -103,7 +103,7 @@ function accessFieldsGrid(
         </div>`;
     }
 
-/** The General tab of Access's field properties, for the selected field. */
+/** Physical settings for the selected field. */
 function accessFieldProperties(
         model,
         table,
@@ -125,7 +125,7 @@ function accessFieldProperties(
                     )}</select>${physicalState( definition.overridden, 'decimalPlaces' )}</label>`
         : '';
 
-    return `<fieldset class="access-field-properties"><legend>Propiedades del campo ${escapeHTML( field.name )} · General</legend>
+    return `<fieldset class="access-field-properties"><legend>Propiedades del campo ${escapeHTML( field.name )}</legend>
         <div class="definition-fields">
         ${text( 'Formato:', 'format' )}
         ${decimals}
@@ -139,8 +139,9 @@ function accessFieldProperties(
             <select ${common} data-field="indexed" ${field.primary ? 'disabled' : ''}>${options( ACCESS_INDEX_OPTIONS, definition.indexed )}</select>
             ${physicalState( definition.overridden, 'indexed' )}</label>
         </div>
-        <p class="field-hint">Los valores derivados vienen de la columna relacional (tipo, NOT NULL, dominio,
-            predeterminado). Cambiar uno aquí no toca el relacional; «Restablecer» vuelve a derivarlo.</p>
+        <p class="field-hint">Los valores derivados proceden de la columna relacional.
+            Por ejemplo, NOT NULL activa «Requerido». Los ajustes de exportación se guardan
+            por separado. «Restablecer lo derivado» recupera los valores del modelo.</p>
         ${physicalResetButton( 'column', field.id, definition.overridden )}</fieldset>`;
     }
 
@@ -155,7 +156,7 @@ function accessFieldsPanel(
         ${field ? accessFieldProperties( model, table, field ) : '<p class="field-hint">Selecciona un campo para ver sus propiedades.</p>'}</div>`;
     }
 
-/** Hoja de datos: sample rows typed like in Access, with the rule each cell breaks. */
+/** Sample rows and the constraint each invalid cell breaks. */
 function datasheetPanel(
         model,
         table
@@ -247,13 +248,23 @@ function accessRelationshipPanel(
 
     return `<div class="access-relationship">
         <fieldset><legend>Integridad referencial</legend>
-        ${flag( 'Exigir integridad referencial', 'enforce' )}
-        ${flag( 'Actualizar en cascada los campos relacionados', 'cascadeUpdate', definition.enforce ? '' : 'disabled' )}
-        ${flag( 'Eliminar en cascada los registros relacionados', 'cascadeDelete', definition.enforce ? '' : 'disabled' )}
-        <p class="field-hint">Tipo de relación: ${definition.oneToOne ? 'Uno a uno' : 'Uno a varios'}, derivado de la
-            cardinalidad relacional. Las cascadas se derivan de la acción referencial (CASCADE).</p></fieldset>
-        <fieldset><legend>Campo de búsqueda (Asistente para búsquedas)</legend>
-        ${flag( 'Mostrar la clave ajena como lista de valores de la tabla referenciada', 'lookup', composite ? 'disabled' : '' )}
+        ${flag( 'Aplicar integridad referencial', 'enforce' )}
+        ${flag(
+                'Actualizar las claves ajenas en cascada',
+                'cascadeUpdate',
+                definition.enforce ? '' : 'disabled'
+                )}
+        ${flag(
+                'Eliminar las filas dependientes en cascada',
+                'cascadeDelete',
+                definition.enforce ? '' : 'disabled'
+                )}
+        <p class="field-hint">Tipo de relación: ${definition.oneToOne ? 'Uno a uno' : 'Uno a varios'}.
+            En la base exportada, las cascadas que actives se propagan desde
+            <strong>${escapeHTML( definition.parentTable )}</strong> hacia las filas de
+            <strong>${escapeHTML( definition.childTable )}</strong> que la referencian.</p></fieldset>
+        <fieldset><legend>Campo de búsqueda</legend>
+        ${flag( 'Elegir la clave ajena en una lista', 'lookup', composite ? 'disabled' : '' )}
         <label class="property-field"><span>Columna mostrada:</span>
             <select ${common} data-field="displayColumnId" ${composite || !definition.lookup ? 'disabled' : ''}>${options(
                     [['', `Automática · ${automatic || 'ninguna columna de texto'}`], ...candidates],
@@ -310,9 +321,8 @@ function tableDefinition( table ) {
 export const OTHER_TYPE_OPTION = '__otro__';
 
 /**
- * The type cell is a list of standard types grouped by category, as Visio
- * offers its portable types; the current value stays visible even when it
- * is not standard, and «Otro…» lets the author write any accepted type.
+ * The type selector keeps nonstandard values visible. «Otro…» lets the
+ * author enter any accepted type outside the selected profile's list.
  */
 function typeSelector(
         model,

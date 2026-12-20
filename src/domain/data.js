@@ -6,10 +6,8 @@ import {
     } from './model.js';
 
 /*
- * Checks of the sample rows against the table's own rules, the way Access
- * refuses a record in the datasheet: required fields, the shape a type
- * demands, the domain, duplicate keys and references to rows that do not
- * exist. Every finding is a warning with the table, the row (1-based, as the
+ * Check sample rows for required fields, types, domains, duplicate keys
+ * and missing references. Every warning includes the table, the row (1-based, as the
  * datasheet numbers them) and, when it concerns one cell, the column.
  */
 

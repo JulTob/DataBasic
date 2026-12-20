@@ -1,11 +1,15 @@
 # DataBasic
 
-Un modelador educativo de bases de datos que funciona en el navegador.
-Su espacio de trabajo combina una cinta de herramientas propia de cada vista,
-formas a la izquierda y un panel de propiedades inferior. Microsoft Visio 2010
-ha servido como referencia funcional y visual para esta implementación independiente.
+DataBasic es un modelador educativo independiente que funciona en el navegador.
+Puedes partir de un enunciado, dibujar el modelo y comprobar tus decisiones
+con datos de ejemplo.
 
-La versión **0.6.10** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. En **Tablas** puedes definir campos, ajustar la validación y editar filas. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
+La versión **0.6.11** reúne cuatro vistas del mismo proyecto.
+
+- En **Diagrama** construyes el modelo conceptual en notación de Chen.
+- En **Relacional** revisas tablas, claves y relaciones en IDEF1X u otra notación.
+- En **Tablas** ajustas campos y reglas de validación y editas filas.
+- En **Consultas** practicas álgebra relacional y consultas SQL sobre esas filas.
 
 ### Biblioteca
 
@@ -20,7 +24,10 @@ y cada fila de `LibroTema` asigna un tema a un libro.
 3. En **Consultas**, escribe una expresión a la izquierda o una consulta SQL a la derecha. Se pueden insertar campos y operadores con teclado, clic o arrastre. En **Operadores**, activa **Rellenar con mis tablas** para insertar una fórmula con nombres y valores de tu proyecto cuando haya un ejemplo compatible. **Ejecutar selección** evalúa una subexpresión completa. El resultado conserva los duplicados de SQL y distingue el valor nulo.
 4. **Nuevo reto** elige una fórmula y la vincula a los campos, datos y relaciones actuales. En **Familia de retos** se puede elegir una operación. El botón **Mostrar llamada SQL** revela la consulta de referencia junto al editor y conserva tu borrador. Ambas respuestas se contrastan con el resultado de referencia sobre esas filas. **Consulta libre** permite explorar y comparar resultados propios. **Herramientas → SQL del esquema** abre las declaraciones de creación.
 
-La consola ejecuta consultas de lectura en SQLite, dentro del navegador y en una copia temporal de los datos. Las operaciones de conjuntos, las fechas y algunas funciones se escriben de manera diferente en Access. El archivo ACCDB se verifica en Access cuando el objetivo del ejercicio es el comportamiento de ese motor.
+La consola ejecuta consultas de lectura en SQLite sobre una copia temporal de los
+datos. Si el ejercicio requiere Microsoft Access, abre el archivo `.accdb` allí
+y comprueba las consultas. Pueden variar la sintaxis de las operaciones de
+conjuntos, las fechas y algunas funciones.
 
 Para averiguar qué autores firman más de una obra, abre **Consultas → Familia de retos → Preguntas de la biblioteca** o ejecuta esta consulta en el editor SQL. Cada coautor recibe crédito por la obra y cada título se cuenta una sola vez por persona.
 
@@ -55,19 +62,20 @@ anotación indica si se aplica globalmente o al fijar atributos adicionales
 como el período. También identifica un ámbito pendiente de decidir.
 
 Cada objeto tiene una categoría **Supuestos** para anotar la semántica del
-enunciado, los supuestos propios y la semántica perdida; **Base de datos →
-Supuestos** los reúne y **Archivo → Memoria Word** descarga la memoria del
+enunciado, los supuestos propios y la semántica perdida. **Base de datos →
+Modelo → Supuestos** los reúne y **Archivo → Exportar → Memoria Word** descarga la memoria del
 diseño (.docx) con portada, los dos diagramas, las tablas de atributos y
 relaciones con su tipo (1:1, 1:N, N:N, N:N:N), los supuestos, las restricciones
 que el relacional no impone y el diccionario de datos. También hay versión HTML
 y Markdown.
 
-**Archivo → Alumno** conserva la identificación para la portada.
-En **Archivo → Paquete de entrega**, la edición local genera un ZIP con la memoria
-Word, el dibujo IDEF1X en VDX y la base de datos en formato ACCDB. La descarga de fuentes
-reúne además los diagramas SVG, el proyecto y los exportadores VBA, SQL y XML.
+**Archivo → Entrega → Datos del alumno** conserva la identificación para la portada.
+En **Archivo → Entrega → Paquete de entrega**, la edición local genera un ZIP con la memoria
+Word, el dibujo IDEF1X en VDX y la base de datos en formato ACCDB. El ZIP de fuentes
+incluye la memoria, el dibujo, los diagramas SVG, el proyecto y los archivos VBA,
+SQL y XML con instrucciones para crear la base de datos.
 
-### Crear archivos de Microsoft Office en la edición local
+### Exportar archivos en la edición local
 
 1. Instala Node.js 22 o posterior y Java 17 o posterior. Desde la carpeta
    de DataBasic ejecuta `npm start` y abre la dirección local que se indica.
@@ -86,7 +94,7 @@ reúne además los diagramas SVG, el proyecto y los exportadores VBA, SQL y XML.
    El asistente coteja las formas de entidad y vista, sus columnas declaradas
    visibles y las conexiones entre tablas. En las propiedades de Visio,
    comprueba las cardinalidades y contrasta el SQL y el orden de las columnas
-   de cada vista con su consulta guardada de Access.
+   de cada vista con su consulta guardada en `Origen.accdb`.
    El modelo con propiedades nativas se materializa al completar ese paso en Visio.
 
 La aplicación estática y GitHub Pages mantienen los exportadores de navegador.
@@ -252,7 +260,8 @@ rechazada conserva el estado anterior y explica la causa.
   todos los mínimos o máximos conceptuales. Las decisiones nuevas incompletas
   bloquean el SQL completo. Un archivo ternario anterior sin cardinalidad por
   combinación conserva su SQL; ese dato permanece desconocido documental.
-- La aplicación de navegador ejecuta SQL de consulta mediante SQLite. La ingeniería inversa de Access para el VSD se completa en Visio 2010.
+- **Consultas** ejecuta SQL de lectura mediante SQLite. Para crear el VSD,
+  completa la importación del archivo `.accdb` en Visio 2010.
 - El SQL de creación del esquema sigue sintaxis tipo PostgreSQL/SQL estándar;
   debe revisarse para el motor de clase. Una FK no obliga a que cada fila
   referenciada tenga filas que la referencien.
@@ -288,5 +297,5 @@ El [estado de la revisión](docs/intellectual-property.md) explica sus límites.
 - [Versiones, licencias y código fuente de terceros](public/vendor/THIRD-PARTY.md).
 - [Fuentes de Visio 2010 y trazabilidad funcional](docs/specification.md#fuentes).
 
-Microsoft Visio y Microsoft Office son marcas de Microsoft.
+Microsoft Access, Microsoft Visio y Microsoft Office son marcas de Microsoft.
 DataBasic no está afiliado a Microsoft ni cuenta con su patrocinio o respaldo.

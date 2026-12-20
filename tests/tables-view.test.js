@@ -5,6 +5,7 @@ import {
     moveDiagramElement,
     setDiagramMode,
     updatePhysicalColumn,
+    updatePhysicalRelationship,
     updateRelationship,
     validateDocument
     } from '../src/domain/model.js';
@@ -84,6 +85,41 @@ test( 'the canvas draws tables with a key, field types and 1/∞ ends', () => {
     assert.equal( accessTypeLabel( accessColumnDefinition( model, model.tables[0], model.tables[0].columns[1] ) ), 'Texto corto (100)' );
     } );
 
+test( 'El texto emergente distingue integridad y cascadas en la dirección correcta', () => {
+    let model = setDiagramMode( exampleDocument(), 'tables' );
+    const id = model.relationships[0].id;
+
+    assert.match(
+            diagramContents( model ),
+            /<title>Socio \(1\) → Prestamo \(∞\) · integridad referencial · borrado sin cascada<\/title>/
+            );
+
+    model = updateRelationship( model, id, {onDelete: 'CASCADE'} );
+    assert.match(
+            diagramContents( model ),
+            /Socio \(1\) → Prestamo \(∞\) · integridad referencial · eliminación en cascada<\/title>/
+            );
+
+    model = updatePhysicalRelationship( model, id, {cascadeUpdate: true, cascadeDelete: false} );
+    assert.match(
+            diagramContents( model ),
+            /Socio \(1\) → Prestamo \(∞\) · integridad referencial · actualización en cascada · borrado sin cascada<\/title>/
+            );
+
+    model = updatePhysicalRelationship( model, id, {enforce: false} );
+    assert.match(
+            diagramContents( model ),
+            /Socio \(1\) → Prestamo \(∞\) · sin integridad referencial<\/title>/
+            );
+
+    const report = buildDesignReport( model );
+    const physical = report.sections.find( section => section.heading === 'Diseño físico' );
+    const summary = physical.blocks.at( -1 ).items.find( item => item.startsWith( 'Socio (1)' ) );
+
+    assert.match( summary, /sin integridad referencial/ );
+    assert.doesNotMatch( summary, /restringida|en cascada/ );
+    } );
+
 test( 'the Tablas properties pane labels fields, validation and relationship settings', () => {
     const model = setDiagramMode( exampleDocument(), 'tables' );
     const state = tablesState( model );
@@ -94,7 +130,7 @@ test( 'the Tablas properties pane labels fields, validation and relationship set
     assert.match( fields, /Nombre del campo/ );
     assert.match( fields, /data-physical="column" data-col-id="[^"]+"\s+data-field="accessType"/ );
     assert.match( fields, /<option value="Autonumeración"/ );
-    assert.match( fields, /Propiedades del campo id_socio · General/ );
+    assert.match( fields, /<legend>Propiedades del campo id_socio<\/legend>/ );
     assert.match( fields, /data-field="validationRule"/ );
     assert.match( fields, /data-field="indexed" disabled/ );
     assert.match( fields, /derivado/ );
@@ -119,7 +155,12 @@ test( 'the Tablas properties pane labels fields, validation and relationship set
 
     assert.match( relation, /data-category="access-relationship"[^>]*>Integridad y búsquedas</ );
     assert.doesNotMatch( relation, /\bAccess\b/ );
-    assert.match( relation, /Exigir integridad referencial/ );
+    assert.match( relation, /Aplicar integridad referencial/ );
+    assert.match( relation, /Actualizar las claves ajenas en cascada/ );
+    assert.match( relation, /Eliminar las filas dependientes en cascada/ );
+    assert.match( relation, /desde\s+<strong>Socio<\/strong> hacia las filas de\s+<strong>Prestamo<\/strong>/ );
+    assert.match( relation, /<legend>Campo de búsqueda<\/legend>/ );
+    assert.doesNotMatch( relation, /Asistente para búsquedas/ );
     assert.match( relation, /data-field="cascadeDelete"/ );
     assert.match( relation, /Tipo de relación: Uno a varios/ );
     assert.match( relation, /Automática · nombre/ );
@@ -158,7 +199,9 @@ test( 'the memo gets a physical design section and the Access warnings', () => {
     assert.match( physical.blocks.at( -2 ).text, /^Relaciones e integridad referencial:?$/ );
     assert.deepEqual( physical.blocks[1].header, ['Campo', 'Tipo de datos', 'Tamaño', 'Requerido', 'Indexado', 'Regla de validación', 'Predeterminado'] );
     assert.deepEqual( physical.blocks[1].rows[0], ['id_socio (PK)', 'Número', 'Entero largo', 'Sí', 'Sí (Sin duplicados)', '—', '—'] );
-    assert.ok( physical.blocks.at( -1 ).items.some( item => item.includes( 'Prestamo → Socio (uno a varios): exigir integridad referencial, eliminación restringida; campo de búsqueda que muestra nombre.' ) ) );
+    const expected = 'Socio (1) → Prestamo (∞) · integridad referencial · '
+        + 'borrado sin cascada · campo de búsqueda que muestra nombre.';
+    assert.ok( physical.blocks.at( -1 ).items.includes( expected ) );
     assert.ok( lost.blocks.some( block => block.kind === 'list' && block.items.some( item => item.includes( 'SET NULL' ) ) ) );
     } );
 

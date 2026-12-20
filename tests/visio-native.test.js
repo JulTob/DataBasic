@@ -64,6 +64,7 @@ function runBridge(
             },
         'WScript.Shell': {
             Popup: (message, seconds, title, buttons) => {
+                assert.equal( title, 'DataBasic · Importación del modelo' );
                 history.messages.push( message );
                 return buttons === 1 ? answers.shift() : 1;
                 }
@@ -107,6 +108,7 @@ test( 'native Visio transfer carries the ACE catalog, project-specific dictionar
     const source = zipText( kit['CrearModelo.js'] );
     assert.doesNotMatch( source, /[^\x00-\x7f]/u );
     const run = runBridge( source, nativeDrawing( model ), [1] );
+    assert.match( run.messages[0], /consulta guardada en Origen\.accdb/ );
     assert.equal( run.template, 'DBMODL_M.VST' );
     assert.deepEqual( run.outputs, ['C:/Práctica/Visio-estudio/Modelo_nativo.vsd'] );
     assert.ok( run.dsn.includes( 'DBQ=C:/Práctica/Origen.accdb' ) );

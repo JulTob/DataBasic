@@ -1,9 +1,8 @@
-# DataBasic 0.4.4 — especificación funcional
+# DataBasic — especificación funcional
 
 DataBasic permite practicar modelado relacional y conceptual en el navegador.
-Conserva rutas de propiedades reconocibles de Visio 2010 y una identidad
-visual propia. **Chen es una ampliación educativa de DataBasic**; no se
-atribuye esa función a Visio 2010 ni se promete equivalencia completa.
+Las correspondencias entre el diagrama de Chen y las tablas permiten seguir
+cómo se traduce cada decisión y qué restricciones quedan por documentar.
 
 La [guía](practice-guide.md) describe operaciones; la
 [matriz funcional](functional-audit.md) enlaza fuentes, controles y pruebas.
@@ -37,26 +36,25 @@ haya implementado una base de datos física en un SGBD.
 
 | Selección o ruta | Contenido |
 | --- | --- |
-| Barra superior | Desplegable Vista (Diagrama, Relacional, Tablas), desplegable Tipos (Curso o General) y acceso a revisión. Ayuda → Ejemplos lista `examples/index.json` más el ejemplo integrado. |
+| Barra superior | Diagrama, Relacional, Tablas y Consultas. Opciones del modelo permite elegir los tipos de datos y revisar el modelo. Ayuda → Ejemplos lista `examples/index.json` más el ejemplo integrado. |
 | Tabla → Definición | Nombre físico y conceptual, sincronización y espacio de nombres. Propietario/origen se muestran sin edición; no hay ingeniería inversa. |
 | Tabla → Columnas | Nombre, tipo, requerido, PK y notas; agregar, quitar, editar y reordenar. El tipo se elige en una lista de tipos estándar agrupados por categoría (texto, numérico, temporal, lógico, datos en bruto y otros) y filtrada por perfil; el valor actual se conserva aunque no sea estándar y «Otro…» descubre un cuadro para escribirlo. |
 | Columnas → Editar… | Familia, longitud o precisión/escala, predeterminado y dominio declarativo. |
 | Tabla → Identificador principal | Selección de una o varias columnas PK. |
 | Tabla → Índices / Claves alternativas | Índices separados de las claves candidatas alternativas; creación, edición y eliminación. |
 | FK → Definición / Nombre | Correspondencia de todos los componentes PK/FK y textos de lectura. |
-| FK → Varios | Cardinalidad y dependencia: filas que referencian por fila referenciada, identificación y si la clave ajena admite nulos. Volver a no identificadora saca la FK de la PK de la tabla que referencia, salvo que otra relación identificadora la necesite. El vocabulario sigue al curso (tabla referenciada, clave ajena), no el padre/hijo de Visio. |
+| FK → Varios | Permite indicar cuántas filas pueden apuntar a una fila referenciada, si la relación es identificadora y si la clave ajena admite nulos. Volver a no identificadora saca la FK de la PK de la tabla que referencia, salvo que otra relación identificadora la necesite. |
 | FK → Acción referencial | Acción al borrar la fila referenciada o actualizar su clave. |
 | Chen → Relación | Dos o tres participaciones, entidad, rol, mínimo/máximo y letra 1/N por rama. Puede repetirse una entidad en roles distintos. |
-| Relación nativa → Atributos / Varios / Correspondencias | Atributos propios; roles y límites; elección de estrategia y clave. |
+| Relación de Chen → Atributos / Cardinalidad / Correspondencias | Atributos propios, roles y límites, elección de estrategia y clave. |
 | Chen → Atributo / Especialización | Tipología y dominio de atributos; superclase, subclases, disyunción y totalidad. La transformación puede seguir pendiente. |
 | Vista → Opciones de visualización | General, Tablas y Relaciones; nombres, tipos, claves, requerido, notación y textos. |
 | Cualquier objeto → Supuestos | Entradas de semántica del enunciado, supuesto semántico o semántica perdida vinculadas a ese objeto; Añadir supuesto… abre el diálogo con el objeto preseleccionado. |
-| Base de datos → Supuestos | Visión general por clase, con las restricciones documentales que detecta DataBasic, y acceso a editar cada entrada. |
-| Archivo → Memoria HTML / Markdown | Memoria del diseño generada del documento; el HTML incrusta los dos diagramas. |
+| Base de datos → Modelo → Supuestos | Visión general por clase, con las restricciones documentales que detecta DataBasic, y acceso a editar cada entrada. |
+| Archivo → Entrega → Paquete de entrega | Ofrece la memoria en HTML y Markdown. El HTML incrusta los dos diagramas. |
 
-El término **Varios** se conserva por continuidad con Visio 2010; su contenido
-explica la decisión concreta. Una **Vista SQL** es un objeto consulta, distinto
-de las representaciones Relacional/Chen.
+Una **Vista SQL** es una consulta guardada en el modelo. En **Consultas**
+se pueden ensayar expresiones de álgebra relacional y consultas de lectura.
 
 ## Tipos, claves e integridad
 
@@ -120,10 +118,13 @@ Los [ejemplos editables](../examples/README.md) y sus
 
 La grafía Chen sigue la introducción al ERE del curso: la **letra 1/N** junto
 al rombo es la razón de cardinalidad de esa rama. En una binaria se deduce
-como el máximo de la otra participación y no se edita; en una ternaria es la
-cardinalidad por combinación de los otros roles (`cardinality` `one`/`many`
-elegida en Varios) y mientras no se decide la rama no muestra letra. La
-**participación total** (mínimo mayor que cero) se dibuja con doble línea. El **vínculo identificador** de una entidad débil, o una estrategia FK
+del máximo de la otra participación. Editar el símbolo en **Cardinalidad**
+ajusta ese máximo. En una ternaria expresa la cardinalidad por combinación
+de los otros roles (`cardinality` `one`/`many`). Mientras no se decide,
+la rama no muestra letra.
+
+La **participación total** (mínimo mayor que cero) se dibuja con doble línea.
+El **vínculo identificador** de una entidad débil, o una estrategia FK
 identificadora, dibuja el rombo doble. En una especialización, el círculo
 muestra `d` o `s`, la doble línea indica totalidad y cada subclase lleva el
 arco de subconjunto abierto hacia el círculo.
@@ -191,7 +192,7 @@ exportación completa. Una FK sola no exige que toda fila referenciada tenga fil
 
 ## Dibujo de Visio 2010
 
-__Archivo → Visio 2010__ descarga `<nombre>.vdx`, el formato XML nativo de
+__Archivo → Exportar → Dibujo Visio (.vdx)__ descarga `<nombre>.vdx`, el formato XML nativo de
 Visio 2010 (DatadiagramML), con el diagrama relacional aunque esté abierta la
 vista Chen. La escena es la misma que dibuja el lienzo: cada tabla es un
 grupo con un texto por bloque (título, etiquetas PK/FK/AK, nombre y tipo de
@@ -212,10 +213,10 @@ los extremos de los conectores siguen a los puntos de conexión. No es un
 datos, y no se generan VSD binario ni VSDX; Visio 2013 y posteriores abren
 el `.vdx` pero ya no lo guardan.
 
-## Capa física y archivos para Access
+## Capa física y exportación
 
 Las rutas y etiquetas de esta sección y de **Vista Tablas** corresponden a
-DataBasic 0.6.10.
+DataBasic 0.6.11.
 
 La capa física describe los campos y las relaciones de cada tabla.
 Cada campo tiene un tipo de datos (Texto corto, Texto largo, Número con
@@ -247,33 +248,34 @@ derivado al recibir `null`; al eliminar el elemento, sus sobrescrituras
 desaparecen. La validación exige que cada entrada apunte a un elemento vivo y
 que la columna mostrada por una búsqueda pertenezca a la tabla referenciada.
 
-Lo que Access no expresa se declara como aviso (`accessStatus`): SET NULL y
-SET DEFAULT se exportan como acción restringida, BIGINT y los decimales como
-Doble, los textos de más de 255 caracteres como Texto largo, las claves ajenas
-compuestas sin campo de búsqueda y las vistas como consultas guardadas por
-revisar.
+Los avisos de compatibilidad (`accessStatus`) señalan las conversiones
+que requieren revisión. Los archivos VBA y SQL omiten SET NULL y SET DEFAULT.
+Con integridad activada y sin ajustes manuales, la acción queda restringida.
+El generador local de ACCDB admite SET NULL al eliminar y rechaza SET NULL
+al actualizar y SET DEFAULT. BIGINT y los decimales se convierten en Doble
+y los textos de más de 255 caracteres en Texto largo. Las claves ajenas compuestas se exportan sin
+campo de búsqueda y las vistas como consultas guardadas por revisar.
 
 **Archivo → Exportar → Exportar a Access** ofrece tres archivos para
 recrear la base de datos en Microsoft Access desde la edición web.
 
-- **Módulo VBA con DAO** (`.bas`): en una base de datos en blanco, Alt+F11 →
-  Archivo → Importar archivo y ejecutar `CrearEsquema`. Crea las tablas con
+- **Módulo VBA con DAO (.bas)**. En una base de datos en blanco, usa Alt+F11 →
+  Archivo → Importar archivo y ejecuta `CrearEsquema`. Crea las tablas con
   sus campos y propiedades, la clave principal, los índices únicos, las
   relaciones con integridad y cascadas, los campos de búsqueda y las consultas
   de las vistas. Se niega a ejecutarse si alguna tabla ya existe.
-- **SQL de Access** (`.sql`): una instrucción por consulta en la Vista SQL
-  (CREATE TABLE con NOT NULL, PRIMARY KEY y UNIQUE; CREATE INDEX; ALTER TABLE
-  ADD CONSTRAINT FOREIGN KEY con las cascadas, que requieren la sintaxis
-  ANSI 92). Lo que SQL no fija en Access (reglas, predeterminados, búsquedas,
-  consultas) se lista al final para hacerlo en la vista Diseño.
-- **XML con esquema** (`.xml`): para Datos externos → Archivo XML, con el
-  esquema incrustado que Access entiende (`od:jetType`, `od:index`,
-  `od:fieldProperty`). Crea las tablas con tipos, claves, índices y
-  propiedades; Access no importa relaciones, que se dibujan después en la
-  ventana Relaciones como enseña el curso.
+- **Script SQL (.sql)**. Ejecuta una instrucción por consulta en la Vista SQL.
+  El archivo crea tablas, índices y relaciones. Las cascadas en
+  `ALTER TABLE ADD CONSTRAINT FOREIGN KEY` requieren la sintaxis ANSI 92.
+  El final del archivo indica qué reglas, valores predeterminados, búsquedas
+  y consultas quedan por configurar.
+- **XML con esquema (.xml)**. Datos externos → Archivo XML importa las tablas
+  con tipos, claves, índices y propiedades (`od:jetType`, `od:index`,
+  `od:fieldProperty`). Después de la importación hay que crear las relaciones.
 
-DataBasic no ejecuta Access: los tres archivos se comprueban por estructura y
-contenido, y su apertura real en Access queda para el usuario.
+La edición local también genera el archivo `.accdb` con **Descargar base de datos**.
+Las pruebas de estructura y contenido se complementan abriendo la base de
+datos en el programa de destino y comprobando las relaciones y consultas.
 
 ## Vista Tablas
 
@@ -306,9 +308,10 @@ tipo, tamaño, requerido, indexado, regla y predeterminado por tabla, y las
 relaciones con integridad, cascadas y búsqueda) y, en «Semántica perdida», la
 lista de avisos de compatibilidad con Microsoft Access.
 
-No se admiten VSD/VDX/VSDX, bases de datos Access, ODBC, ingeniería inversa,
-triggers, ejecución de consultas o colaboración. Las vistas SQL conservan
-consulta y columnas; no incluyen un editor visual de consultas.
+**Archivo → Abrir** recupera proyectos DataBasic. Los archivos VSD, VDX,
+VSDX y ACCDB no se pueden abrir como proyectos. **Consultas** usa SQLite
+en el navegador sobre una copia de las filas de ejemplo. Las vistas SQL
+conservan la consulta y las columnas declaradas.
 
 ## Fuentes
 
@@ -365,16 +368,18 @@ True/False o 1/0, textos entre comillas dobles).
 
 El documento puede llevar `author: {dni, nombre, apellidos}`, tres textos de
 hasta 120 caracteres; los archivos anteriores, sin ese bloque, se leen con los
-tres vacíos. Archivo → Alumno exige que un DNI o NIE escrito tenga la letra de
+tres vacíos. Archivo → Entrega → Datos del alumno exige que un DNI o NIE escrito tenga la letra de
 control correcta (número módulo 23 en `TRWAGMYFPDXBNJZSQVHLCKE`; X, Y y Z valen
 0, 1 y 2) y lo guarda en mayúsculas, sin espacios ni guiones.
 
-Archivo → Paquete de entrega muestra la lista de comprobación de la entrega
+Archivo → Entrega → Paquete de entrega muestra la lista de comprobación
 (errores: faltan nombre, apellidos o un DNI válido, no hay entidades ERE o
 tablas, quedan decisiones pendientes; avisos: falta ternaria, especialización,
 supuestos o semántica perdida del autor, tipos fuera de VARCHAR/CHAR/NUMBER/DATE)
-y descarga un .zip sin compresión con `LEEME.txt`, `Memoria.docx`,
+y permite descargar un ZIP de fuentes con `LEEME.txt`, `Memoria.docx`,
 `Modelo_relacional.vdx`, `Access/CrearBaseDeDatos.bas` (Windows-1252, CRLF),
 `Access/Esquema_Access.sql`, `Access/Esquema_Access.xml`, `Diagramas/*.svg` y
-`Proyecto.databasic.json`. La memoria Word incluye las figuras como PNG que el
+`Proyecto.databasic.json`. La edición local ofrece además un ZIP de tres
+archivos con la memoria, el dibujo y `Base_de_datos.accdb`.
+La memoria Word incluye las figuras como PNG que el
 navegador dibuja al doble de tamaño, con un máximo de 6000 píxeles por lado.

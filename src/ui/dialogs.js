@@ -1,4 +1,5 @@
 import { localAccessAvailable } from '../io/local-access.js';
+import { VBA_RUN_INSTRUCTION } from '../io/access.js';
 import {
     changeDocument,
     setAlternateKey,
@@ -330,15 +331,16 @@ export function showDeliveryDialog( model ) {
     openDialog(
             'Paquete de entrega',
             `${list}
-            <p>El paquete .zip contiene:</p>
+            <p>El ZIP de fuentes incluye estos archivos.</p>
             <ul>
-                <li><strong>Memoria.docx</strong>: portada con tus datos, los diagramas, el diseño conceptual,
-                    los supuestos semánticos, la semántica perdida y el esquema relacional (apartado a).</li>
-                <li><strong>Modelo_relacional.vdx</strong>: el relacional para Visio 2010, con leyenda y
-                    una página de diccionario de datos (apartado b).</li>
-                <li><strong>Access/</strong>: el módulo VBA que crea la base de datos, el SQL de Access y el XML
-                    con esquema (apartado c).</li>
-                <li><strong>LEEME.txt</strong> con los pasos para crear la base de datos .accdb, y el proyecto DataBasic.</li>
+                <li><strong>Memoria.docx</strong> con tus datos, diagramas, diseño conceptual,
+                    supuestos, semántica perdida y esquema relacional (apartado a).</li>
+                <li><strong>Modelo_relacional.vdx</strong> con el dibujo, la leyenda y el
+                    diccionario de datos (apartado b).</li>
+                <li><strong>Archivos para crear la base de datos</strong> (apartado c).
+                    Puedes elegir entre el módulo VBA, el script SQL y el XML con esquema.</li>
+                <li><strong>LEEME.txt</strong> con los pasos para crear el archivo .accdb,
+                    los diagramas SVG y el proyecto de DataBasic.</li>
             </ul>
             <p>Para obtener el archivo .accdb directamente, usa la edición local con Java y Node.
                 El ZIP de tres archivos contiene la memoria Word, el dibujo VDX y la base de datos .accdb.</p>
@@ -349,7 +351,7 @@ export function showDeliveryDialog( model ) {
                 ${command( 'download-delivery', 'Descargar fuentes (.zip)', 'package' )}
                 ${command( 'report-docx', 'Solo la memoria Word', 'file-text' )}
             </div>
-            <p>La memoria también se puede descargar en otros formatos, para revisarla o reutilizar el texto:</p>
+            <p>También puedes descargar la memoria en otros formatos para revisar o reutilizar el texto.</p>
             <div class="dialog-actions">
                 ${command( 'report-html', 'Memoria HTML', 'file-code' )}
                 ${command( 'report-markdown', 'Memoria Markdown', 'scroll-text' )}
@@ -382,100 +384,124 @@ export function showValidation( model ) {
 export function showHelp() {
     openDialog(
             'DataBasic · Guía de práctica',
-            `<div class="help-content"><p>DataBasic es un modelador educativo independiente.
-            Su guía toma como referencia el flujo de modelado de bases de datos de Visio 2010.</p>
-            <p>No está afiliado a Microsoft ni cuenta con su patrocinio.
-                No se afirma contar con autorización de Microsoft.
-                Visio es una marca de Microsoft.</p>
-            <p><strong>Cuatro vistas de un documento.</strong> Diagrama contiene el modelo de Chen.
-                Relacional presenta sus claves y relaciones. En Tablas puedes editar campos y filas.
-                En Consultas se ejecutan fórmulas de álgebra y consultas SQL de lectura con SQLite.</p>
-            <p>En la biblioteca, abre Enunciado para diseñar el registro de usuarios.
-                Nuevo reto usa las tablas y filas actuales. En Familia de retos puedes elegir una operación.
-                Consulta libre permite explorar tus propios datos. Las opciones de tipos están en Opciones del modelo.</p>
-            <p>Los archivos anteriores aparecen en Diagrama como proyección parcial.
-                No se deduce automáticamente una relación N:N de una tabla con dos FKs.</p>
-            <ol><li><strong>Crea entidades.</strong> Arrastra Entidad desde Formas al lienzo.</li>
-            <li><strong>Define columnas.</strong> Haz doble clic en una entidad. Introduce nombre,
-                tipo, requerido y PK en el panel inferior.</li>
-            <li><strong>Conecta las tablas.</strong> Pulsa Relación, selecciona la tabla
-                referenciada (la de la clave primaria) y después la que recibirá la clave
-                ajena (FK, también llamada foránea).</li>
-            <li><strong>Ajusta las reglas.</strong> Selecciona la relación y abre Varios para
-                cambiar cardinalidad, tipo y opcionalidad.</li>
-            <li><strong>Guarda tu ejercicio.</strong> Archivo → Guardar descarga un archivo
-                DataBasic. El último ejercicio se recupera también desde este navegador.</li></ol>
-            <p><strong>Crear una N:N o ternaria.</strong> En Diagrama, pulsa Relación,
-                elige dos entidades o añade una tercera y pulsa Crear relación.
-                En Cardinalidad, escribe el nombre y ajusta los roles y límites. Añade sus atributos en
-                Atributos; en Correspondencias elige la clave y materializa la tabla asociativa.
-                En ternarias, Cardinalidad separa participación absoluta y cardinalidad por combinación.
-                Correspondencias distingue el contexto global/temporal de la identidad:
-                incluye un período en cada decisión cuando corresponda. La relación sigue
-                conservando roles y límites que el SQL no pueda expresar.
-                Selecciona el rombo para editar sus símbolos en Cardinalidad.
-                En una binaria, 1 limita a uno el máximo de la otra rama.
-                Otros símbolos como N o M indican muchos.</p>
-            <p><strong>Multivaluados.</strong> Selecciona el atributo y pulsa
-                Multivaluado → Tabla auxiliar. En uno compuesto, crea primero sus componentes.
-                La auxiliar usa PK propietaria + valores y una FK a la propietaria.</p>
-            <p><strong>Especialización.</strong> Selecciona el círculo y pulsa
-                Tablas de superclase y subclases. Una PK local incompatible se corrige
-                desde Editar atributo y dominio: desmarca Clave y conserva su columna.
-                Cada subclase hereda la PK como PK/FK; exclusión y cobertura siguen documentales.</p>
-            <p><strong>Supuestos y memoria.</strong> En cualquier objeto, la categoría
-                Supuestos guarda afirmaciones del enunciado, supuestos propios y semántica
-                perdida; Base de datos → Modelo → Supuestos las reúne. Archivo → Exportar → Memoria Word descarga
-                el documento (.docx) con los diagramas, las tablas de atributos y relaciones, los
-                supuestos y las restricciones que el relacional no impone.
-                Archivo → Alumno guarda tu DNI, nombre y apellidos, y Archivo → Paquete de entrega
-                comprueba la práctica y descarga el .zip con la memoria, el dibujo y los archivos de exportación.
-                Archivo → Dibujo Visio descarga el diagrama relacional como dibujo .vdx,
-                el XML nativo de Visio 2010, con las tablas agrupadas y los conectores
-                pegados. En la edición local, Archivo → Plantilla Visio 2010 prepara la base y el asistente para crear un modelo con propiedades nativas en Visio Professional o Premium para Windows.</p>
-            <p><strong>Vista Tablas.</strong> Una llave señala la clave principal y los símbolos
-                1 e ∞ indican los extremos de una relación uno a varios. Selecciona una tabla o una
-                relación para ver sus propiedades.</p>
-            <ul>
-                <li><strong>Campos</strong> permite ajustar el tipo, tamaño, obligatoriedad,
-                    índice, valor predeterminado y regla de cada campo.</li>
-                <li><strong>Validación</strong> guarda la descripción de la tabla, su regla de
-                    validación y el mensaje de error para la exportación.</li>
-                <li><strong>Integridad y búsquedas</strong> permite configurar la integridad
-                    referencial, las cascadas y el campo de búsqueda de una relación.</li>
-            </ul>
-            <p>Restablecer recupera los valores derivados del modelo relacional.</p>
-            <p><strong>Hoja de datos.</strong> Escribe filas de ejemplo para comprobar los tipos,
-                campos obligatorios, dominios, claves y referencias. DataBasic marca los errores en rojo
-                y guarda las filas con el documento. La hoja no ejecuta las reglas personalizadas
-                de Validación. Las filas se incluyen en la memoria y en la exportación.</p>
-            <p><strong>Compatibilidad con Microsoft Access.</strong> En Archivo → Exportar →
-                Exportar a Access puedes descargar un módulo VBA con DAO, un script SQL o un XML
-                con esquema. La edición local también genera el archivo .accdb. El diálogo avisa
-                si alguna regla, como SET NULL, cambia al exportar.</p>
-            <p><strong>Tipos del curso.</strong> El perfil del curso usa VARCHAR, CHAR,
-                NUMBER y DATE. En Columnas → Editar se eligen familia, parámetros,
-                predeterminado y dominio. El perfil general conserva tipos de documentos anteriores.</p>
-            <p><strong>Claves alternativas.</strong> Índices / Claves alternativas distingue
-                una clave candidata de un índice único. Una clave alternativa obliga sus columnas.</p>
-            <p><strong>Estados pendientes.</strong> Revisar modelo muestra restricciones
-                documentales o sin traducción. Guardar permite conservar el trabajo pendiente;
-                SQL completo exige resolver sus decisiones. Una edición estructural ambigua
-                se resuelve desde el objeto conceptual de origen.</p>
-            <p><strong>Mover el dibujo:</strong> arrastra el fondo. Usa la rueda para desplazarlo;
-                Ctrl/⌘ + rueda para ampliar. También puedes usar el control inferior.</p>
-            <p><strong>Atajos:</strong> Ctrl/⌘ + S guarda, Ctrl/⌘ + Z deshace,
-                Ctrl/⌘ + Mayús + Z rehace, Supr elimina, Escape cancela un conector.</p>
-            <p>Los archivos VSD de Visio todavía no se pueden abrir ni guardar.
-                Las opciones de impresión permiten obtener un PDF.</p>
-            <p>Las contribuciones originales de DataBasic se ofrecen bajo la licencia MIT.
-                Los materiales de terceros conservan sus propios derechos y licencias.
+            `<div class="help-content">
+            <p>Trabaja sobre un mismo ejercicio en cuatro vistas. Empieza por el enunciado,
+                dibuja el modelo en <strong>Diagrama</strong> y comprueba tus decisiones en
+                <strong>Relacional</strong>, <strong>Tablas</strong> y <strong>Consultas</strong>.</p>
+
+            <details><summary>Diagrama · Entidades y relaciones de Chen</summary>
+                <p>Arrastra una entidad al lienzo. Con la entidad seleccionada, pulsa
+                    <strong>Atributo</strong> y define sus propiedades en el panel inferior.
+                    Haz doble clic en un elemento para cambiarle el nombre.</p>
+                <p>Pulsa <strong>Relación</strong>, elige dos entidades o añade una tercera y
+                    confirma con <strong>Crear relación</strong>. Selecciona el rombo para editar
+                    el nombre, los roles y los límites en <strong>Cardinalidad</strong>.</p>
+                <p>En una relación binaria, el par (mínimo, máximo) indica cuántas veces
+                    puede participar cada ejemplar de esa entidad. Un 1 junto al rombo
+                    limita a uno el máximo de la otra rama. N y M indican varios.</p>
+                <p>Para una N:N o ternaria, añade los atributos de la relación en
+                    <strong>Atributos</strong> y elige la clave de la tabla asociativa en
+                    <strong>Correspondencias</strong>. En una ternaria distingue la participación
+                    total de cada ejemplar del límite por cada combinación de los otros dos roles.
+                    Si el límite depende del período, inclúyelo en el contexto de la decisión.</p>
+            </details>
+
+            <details><summary>Diagrama · Atributos multivaluados y especializaciones</summary>
+                <p>Selecciona el atributo y pulsa <strong>Multivaluado → Tabla auxiliar</strong>.
+                    Si es compuesto, crea antes sus componentes. La clave de la tabla auxiliar reúne
+                    la clave de la entidad propietaria y los valores del atributo.</p>
+                <p>Selecciona el círculo y pulsa <strong>Tablas de superclase y subclases</strong>.
+                    Cada subclase hereda la clave primaria de la superclase y la usa también
+                    como clave ajena. Si una clave local es incompatible, abre
+                    <strong>Editar atributo y dominio</strong> y desmarca <strong>Clave</strong>
+                    para conservar la columna. La exclusión y la cobertura quedan documentadas.</p>
+            </details>
+
+            <details><summary>Relacional · Columnas, claves y referencias</summary>
+                <p>Haz doble clic en una entidad para editar sus columnas. El perfil del curso
+                    ofrece VARCHAR, CHAR, NUMBER y DATE. En <strong>Columnas → Editar</strong>
+                    puedes definir el dominio y el valor predeterminado. Cambia el perfil
+                    desde <strong>Opciones del modelo</strong>.</p>
+                <p>La clave primaria (PK) identifica una fila. Una clave alternativa exige que
+                    sus columnas tengan valor. Puedes distinguirla de un índice único en
+                    <strong>Índices / Claves alternativas</strong>.</p>
+                <p>Pulsa <strong>Relación</strong>. Selecciona primero la tabla referenciada
+                    y después la que recibirá la clave ajena (FK). Abre <strong>Varios</strong>
+                    para ajustar cardinalidad, dependencia y opcionalidad.</p>
+                <p>En los archivos antiguos, la vista Diagrama muestra una reconstrucción parcial.
+                    Dos claves ajenas en una tabla no bastan para deducir una relación N:N.</p>
+            </details>
+
+            <details><summary>Tablas · Campos, validación y filas de ejemplo</summary>
+                <p>La llave señala la clave primaria. En <strong>Campos</strong> puedes ajustar
+                    el tipo, tamaño, índice, valor predeterminado y regla de cada campo.</p>
+                <p>Por ejemplo, una columna con NOT NULL aparece como <strong>Requerido</strong>.
+                    Si ajustas el campo para exportarlo, la columna relacional conserva su definición.
+                    <strong>Restablecer lo derivado</strong> recupera los valores del modelo.</p>
+                <p><strong>Validación</strong> guarda la descripción, la regla de la tabla y su
+                    mensaje de error para la exportación. La <strong>Hoja de datos</strong>
+                    comprueba tipos, campos obligatorios, dominios, claves y referencias.
+                    Las reglas personalizadas quedan fuera de esa comprobación.</p>
+                <p>Escribe filas de ejemplo y sitúa el puntero sobre una celda marcada en rojo
+                    para leer el error. Las filas se guardan en el ejercicio y se incluyen en
+                    la memoria y en la exportación.</p>
+            </details>
+
+            <details><summary>Tablas · Integridad referencial y cascadas</summary>
+                <p>Selecciona la línea entre dos tablas y abre <strong>Integridad y búsquedas</strong>.
+                    Los símbolos 1 e ∞ indican los extremos de una relación uno a varios.
+                    Aquí eliges las acciones en cascada y el campo de búsqueda para la exportación.
+                    La hoja de datos de DataBasic no ejecuta las cascadas.</p>
+                <p>Supón que ASIGNATURA contiene una clave ajena que apunta a PROFESOR.
+                    Si activas la eliminación en cascada, borrar a una profesora elimina también
+                    las asignaturas que la referencian. Borrar una asignatura conserva a la profesora.</p>
+                <p>La actualización en cascada propaga el cambio de la clave de PROFESOR a
+                    las claves ajenas correspondientes de ASIGNATURA.</p>
+            </details>
+
+            <details><summary>Consultas · Álgebra relacional y SQL</summary>
+                <p>En el ejemplo de la biblioteca, abre <strong>Enunciado</strong> para diseñar el
+                    registro de usuarios. <strong>Nuevo reto</strong> utiliza las tablas y filas
+                    actuales. Elige la operación en <strong>Familia de retos</strong> o prueba
+                    tu propia pregunta en <strong>Consulta libre</strong>.</p>
+                <p>DataBasic usa SQLite para las consultas de lectura. Comprueba la sintaxis
+                    y los resultados si vas a ejecutar el SQL en otro motor.</p>
+            </details>
+
+            <details><summary>Guardar, revisar y entregar el ejercicio</summary>
+                <p><strong>Archivo → Guardar</strong> descarga el proyecto de DataBasic.
+                    Puedes guardarlo con decisiones pendientes. <strong>Revisar modelo</strong>
+                    te indica cuáles debes resolver para generar el SQL completo.</p>
+                <p>Usa <strong>Supuestos</strong> para distinguir lo que dice el enunciado,
+                    tus decisiones y la semántica perdida. <strong>Base de datos → Modelo →
+                    Supuestos</strong> reúne esas anotaciones. <strong>Archivo → Exportar →
+                    Memoria Word</strong> las incluye con los diagramas y el esquema relacional.</p>
+                <p>En <strong>Archivo → Entrega</strong>, abre <strong>Datos del alumno</strong>
+                    para identificar la memoria. <strong>Paquete de entrega</strong> revisa
+                    el ejercicio y ofrece las descargas en formato ZIP.</p>
+            </details>
+
+            <details><summary>Exportar · Formatos y compatibilidad</summary>
+                <p>En <strong>Archivo → Exportar</strong> elige el destino de la base de datos.
+                    Puedes descargar un módulo VBA (.bas), un script SQL (.sql) o un XML con
+                    esquema (.xml). Revisa los avisos antes de importar. Algunas acciones,
+                    como SET NULL, pueden cambiar al exportar.</p>
+                <p>La edición local también permite generar el archivo .accdb y preparar
+                    el asistente de importación de la plantilla de diagramas.</p>
+                <p>El dibujo .vdx conserva tablas agrupadas y conectores. DataBasic no abre
+                    ni guarda archivos .vsd. Para obtener un PDF, usa <strong>Imprimir / PDF</strong>.</p>
+            </details>
+
+            <details><summary>Mover el dibujo y usar el teclado</summary>
+                <p>Arrastra el fondo o usa la rueda para mover el dibujo. Amplía con
+                    Ctrl/⌘ + rueda o con el control inferior.</p>
+                <p>Ctrl/⌘ + S guarda, Ctrl/⌘ + Z deshace, Ctrl/⌘ + Mayús + Z rehace,
+                    Supr elimina y Escape cancela un conector.</p>
+            </details>
+
+            <p class="help-sources">DataBasic es un proyecto educativo independiente.
                 <a href="./legal.html" target="_blank" rel="noreferrer">Licencias y avisos</a>.</p>
-            <p class="help-sources">Referencias:
-                <a href="https://support.microsoft.com/en-us/visio/database-properties-for-entity-and-view-shapes-definition"
-                    target="_blank" rel="noreferrer">Propiedades de entidades · Microsoft</a> ·
-                <a href="https://support.microsoft.com/en-us/visio/preserve-referential-integrity-in-database-model-diagrams"
-                    target="_blank" rel="noreferrer">Integridad referencial · Microsoft</a></p></div>`
+            </div>`
             );
     }
 
@@ -1134,31 +1160,31 @@ export function showAssumptionDialog(
             );
     }
 
-/** The three files Access turns into the database, and what Access expresses differently. */
+/** Available export formats and compatibility warnings for this model. */
 export function showAccessDialog( model ) {
     const issues = accessStatus( model );
     const routes = [
         {
             action: 'download-access-vba',
             label: 'Módulo VBA con DAO (.bas)',
-            text: 'Crea la base de datos entera: tablas, tipos y tamaños, requerido, reglas y textos de '
-                + 'validación, valores predeterminados, títulos, clave principal, índices únicos, relaciones '
-                + 'con integridad referencial y cascadas, campos de búsqueda y consultas. En una base en '
-                + 'blanco: Alt+F11 → Archivo → Importar archivo → sitúa el cursor en CrearEsquema y pulsa F5.'
+            text: 'Crea las tablas, las claves, las relaciones y las consultas con sus datos de ejemplo. '
+                + 'Incluye reglas de validación, valores predeterminados, índices, cascadas y búsquedas. '
+                + 'En una base en blanco, pulsa Alt+F11 y elige Archivo → Importar archivo. '
+                + VBA_RUN_INSTRUCTION
             },
         {
             action: 'download-access-sql',
-            label: 'SQL de Access',
-            text: 'Una instrucción por consulta en la Vista SQL: tablas, claves, índices y relaciones. '
-                + 'Las reglas de validación, los valores predeterminados y las búsquedas se fijan en la '
-                + 'vista Diseño; el archivo los lista al final.'
+            label: 'Script SQL (.sql)',
+            text: 'Ejecuta una instrucción por consulta para crear tablas, claves, índices y relaciones. '
+                + 'El archivo enumera al final las reglas, los valores predeterminados y las búsquedas '
+                + 'que debes configurar después.'
             },
         {
             action: 'download-access-xml',
-            label: 'XML con esquema',
-            text: 'Datos externos → Archivo XML crea las tablas con tipos, claves, índices y propiedades '
-                + 'de campo. Access no importa relaciones: se dibujan después en Herramientas de base de '
-                + 'datos → Relaciones, como enseña el curso.'
+            label: 'XML con esquema (.xml)',
+            text: 'Importa el archivo en Datos externos → Archivo XML para crear las tablas con '
+                + 'sus claves, tipos e índices. Después, crea las relaciones en '
+                + 'Herramientas de base de datos → Relaciones.'
             }
         ];
 
@@ -1208,7 +1234,7 @@ export function showAssumptionsOverview( model ) {
                     ? `<ul>${documentary.map( item => `<li>${escapeHTML( item.message )}</li>` ).join( '' )}</ul>`
                     : '<p>Ninguna restricción documental por ahora.</p>'}
                 ${command( 'assumption', 'Añadir supuesto…', 'message-square-text' )}
-                <p class="field-hint">Archivo → Memoria Word reúne estas entradas con los
+                <p class="field-hint">Archivo → Exportar → Memoria Word reúne estas entradas con los
                     diagramas, las tablas de atributos y relaciones y el esquema relacional.</p></div>`
             );
     }

@@ -184,7 +184,7 @@ test( 'a relationship derives integrity, cascades and a lookup that shows the fi
     assert.deepEqual( relation.pairs, [{parentColumn: 'id', childColumn: 'id'}] );
     } );
 
-test( 'what Access cannot express is reported: SET NULL, composite keys and views', () => {
+test( 'export warnings identify the affected formats, composite keys and views', () => {
     let model = exampleDocument();
     const [first] = model.relationships;
 
@@ -194,8 +194,15 @@ test( 'what Access cannot express is reported: SET NULL, composite keys and view
 
     const messages = accessStatus( model ).map( issue => issue.message );
 
-    assert.ok( messages.some( message => message.includes( 'SET NULL' ) && message.includes( 'restringida' ) ) );
+    assert.ok( messages.some( message => message.includes( 'VBA y SQL omiten SET NULL' )
+        && message.includes( 'restringida' ) ) );
     assert.ok( messages.some( message => message.includes( 'consulta guardada' ) ) );
+
+    const disabled = updatePhysicalRelationship( model, first.id, {enforce: false} );
+    const vba = exportAccessVBA( disabled );
+
+    assert.match( vba, /Socio \(1\) → Prestamo \(∞\) · sin integridad referencial/ );
+    assert.doesNotMatch( vba, /sin integridad referencial.*restringida|SET NULL.*restringida/ );
 
     const telefono = courseDocument();
     let composite = addTable( telefono, 'entity', {x: 900, y: 100} );
@@ -320,7 +327,7 @@ test( 'the Access SQL script writes one statement per block and lists what desig
     assert.match( sql, /CREATE UNIQUE INDEX \[FK_TELEFONO_USUARIO_unico\] ON \[TELEFONO\] \(\[id\]\);/ );
     assert.match( sql, /ALTER TABLE \[TELEFONO\]\n    ADD CONSTRAINT \[FK_TELEFONO_USUARIO\]\n    FOREIGN KEY \(\[id\]\)\n    REFERENCES \[USUARIO\] \(\[id\]\) ON UPDATE CASCADE ON DELETE CASCADE;/ );
     assert.match( sql, /Por establecer en la vista Diseño de cada tabla:\n  TELEFONO\.ord: Regla de validación «>=1»; Texto de validación «El valor debe ser mayor o igual que 1\.»/ );
-    assert.match( sql, /TELEFONO\.id: Asistente para búsquedas sobre USUARIO, mostrando nombre/ );
+    assert.match( sql, /TELEFONO\.id: campo de búsqueda sobre USUARIO, mostrando nombre/ );
     } );
 
 test( 'the XML file embeds a schema with Access types, keys and field properties', () => {
@@ -355,7 +362,7 @@ test( 'the Access exports refuse documents with errors or pending conceptual dec
 
     for (const exporter of [exportAccessVBA, exportAccessSQL, exportAccessXML]) {
         assert.throws( () => exporter( model ), /nombre físico único/ );
-        assert.throws( () => exporter( pending ), /Modelo incompleto para exportar a Access/ );
+        assert.throws( () => exporter( pending ), /Completa el modelo antes de exportar/ );
         }
 
     const empty = addTable( courseDocument(), 'entity', {x: 900, y: 400} );

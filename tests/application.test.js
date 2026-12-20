@@ -1836,6 +1836,28 @@ test( 'Una ternaria conserva la cardinalidad por combinación al crearla y edita
     assert.deepEqual( cardinalityLabels( app ), ['1', null, null] );
     } );
 
+test( 'La guía y el paquete explican el ejercicio con los términos de DataBasic', async () => {
+    const app = await applicationHarness( 500 );
+
+    await app.click({action: 'help'});
+    const guide = app.element( '#dialog' ).innerHTML;
+
+    assert.match( guide, /Integridad referencial y cascadas/ );
+    assert.match( guide, /NOT NULL aparece como <strong>Requerido/ );
+    assert.match( guide, /Archivo → Entrega/ );
+    assert.match( guide, /SQLite/ );
+    assert.match( guide, /Licencias y avisos/ );
+    assert.doesNotMatch( guide, /\b(Access|Visio|Microsoft|Office)\b/i );
+
+    await app.click({action: 'close-dialog'});
+    await app.click({action: 'delivery'});
+    const delivery = app.element( '#dialog' ).innerHTML;
+
+    assert.match( delivery, /LEEME\.txt/ );
+    assert.match( delivery, /\.accdb/ );
+    assert.doesNotMatch( delivery, /\bAccess\b/i );
+    } );
+
 test( 'El diálogo y la memoria muestran el apartado de Access solo si hay avisos', async () => {
     for (const needsReview of [false, true]) {
         const model = exampleDocument();
@@ -1910,6 +1932,8 @@ test( 'El diálogo de supuesto guarda, edita y elimina; la memoria se descarga',
     await app.click({action: 'access'});
     assert.match( app.element( '#dialog' ).innerHTML, /id="dialog-title">Exportar a Access</ );
     assert.match( app.element( '#dialog' ).innerHTML, /Módulo VBA con DAO/ );
+    assert.match( app.element( '#dialog' ).innerHTML, /Script SQL \(\.sql\)/ );
+    assert.match( app.element( '#dialog' ).innerHTML, /XML con esquema \(\.xml\)/ );
     await app.click({action: 'download-access-vba'});
     assert.match( app.element( 'download' ).download, /\.access\.bas$/ );
     assert.match( await app.downloads.at( -1 ).text(), /^Attribute VB_Name = "DataBasic_Esquema"/ );

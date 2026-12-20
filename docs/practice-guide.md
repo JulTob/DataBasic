@@ -82,7 +82,11 @@ según una política explícita, sin cambiar la estructura de la relación.
 2. En __Al eliminar la fila referenciada__, elige __CASCADE__. En __Al actualizar su
    clave__, conserva __NO ACTION__. Revisa __Consultas → Herramientas → SQL del esquema__: debe contener
    `ON DELETE CASCADE` y `ON UPDATE NO ACTION` para esa FK.
-3. En la misma FK, intenta __SET NULL__. Debe rechazarse: la coordinadora
+   En __Tablas__, abre la misma relación y revisa __Integridad y búsquedas__.
+   Deben estar marcadas __Aplicar integridad referencial__ y __Eliminar las
+   filas dependientes en cascada__. __Actualizar las claves ajenas en cascada__
+   debe estar desmarcada.
+3. Vuelve a __Relacional__. En la misma FK, intenta __SET NULL__. Debe rechazarse: la coordinadora
    es obligatoria y su FK no admite nulos. CASCADE debe seguir elegido.
 4. Usa __Deshacer__ y __Rehacer__; guarda y reabre. Selecciona la FK y pulsa
    __Editar origen Chen__. Vuelve a materializar la misma decisión de Coordina;
@@ -92,8 +96,8 @@ según una política explícita, sin cambiar la estructura de la relación.
 
 _Qué comprobar y escribir._ Las acciones se eligen en la FK física concreta,
 también cuando proviene de una tabla auxiliar o de una jerarquía. La estructura
-generada se sigue editando desde su origen Chen. No se borran filas dentro de
-DataBasic: se comprueba la política declarada y su SQL.
+generada se sigue editando desde su origen Chen. DataBasic muestra la política
+y su SQL. La hoja de datos no ejecuta las cascadas.
 
 ### Practicar 1:1 y acciones compatibles en otra copia
 
@@ -302,9 +306,9 @@ cambiar de vista no cambia sus reglas.
    reabre ese JSON con __Archivo → Abrir__. Revisa ambos modos y propiedades.
 6. Descarga __Archivo → Exportar → Diagrama SVG__ en cada representación. Abre el SVG:
    comprueba textos completos, roles y bordes sin recortes. Descarga
-   __Archivo → Exportar → Dibujo Visio (.vdx)__ y abre el `.vdx` en Visio 2010: mueve una tabla y
-   comprueba que el conector la sigue; el dibujo no trae la ventana
-   Propiedades de base de datos de Visio.
+   __Archivo → Exportar → Dibujo Visio (.vdx)__ y abre el `.vdx` en Visio 2010.
+   Mueve una tabla y comprueba que el conector la sigue. El dibujo contiene
+   las formas y los conectores, sin las propiedades nativas de la plantilla.
    En __Tablas → Campos__, revisa el tipo, el tamaño, la obligatoriedad,
    el indexado y la regla de cada campo. Si el enunciado lo pide, selecciona
    Autonumeración para el identificador interno. En __Validación__, puedes
@@ -323,17 +327,17 @@ cambiar de vista no cambia sus reglas.
    Un pendiente debe impedir presentar un SQL completo sin resolverlo.
 
 9. Selecciona una entidad o relación y abre __Supuestos__. Registra lo que
-   dice el enunciado, lo que has supuesto y lo que el modelo no impone; usa
+   dice el enunciado, lo que has supuesto y lo que el modelo no impone. Usa
    __Insertar → Supuesto__ para una entrada global. __Base de datos →
-   Supuestos__ muestra todas las entradas y la semántica perdida que detecta
+   Modelo → Supuestos__ muestra todas las entradas y la semántica perdida que detecta
    DataBasic.
 10. Escribe tus datos en __Archivo → Entrega → Datos del alumno__ y descarga __Archivo → Exportar → Memoria
     Word__: portada con DNI, nombre y apellidos, los dos diagramas, las tablas
     de atributos y relaciones con su tipo, letras y pares, las decisiones, los
     supuestos, la semántica perdida y el diccionario de datos. Completa ahí la
     justificación que pide la práctica. __Archivo → Entrega → Paquete de entrega__
-    comprueba lo que pide el enunciado y descarga el .zip con la memoria, el
-    Visio del relacional y los archivos de Access; su `LEEME.txt` explica cómo
+    muestra las comprobaciones disponibles. El ZIP de fuentes incluye la memoria,
+    el dibujo `.vdx` y los archivos VBA, SQL y XML. Su `LEEME.txt` explica cómo
     crear el `.accdb` antes de entregar. La memoria también está en HTML y
     Markdown dentro de esa ventana.
 
@@ -341,17 +345,19 @@ _Qué comprobar y escribir._ JSON es el respaldo editable; SVG/PDF no sustituyen
 ese documento. La memoria reúne tus supuestos, no los redacta por ti. El guardado automático es local a navegador/origen/práctica y
 no sincroniza equipos. Para otra práctica, usa otro nombre en `?practica=`.
 
-El SQL exportado usa sintaxis tipo PostgreSQL/SQL estándar y `ALTER TABLE ADD
-CONSTRAINT`; no se ha acreditado su ejecución en un SGBD. SQLite no admite esa
-forma de añadir restricciones. No se modifica el DDL para presentar otro script
-como si fuera el export original. La edición local genera el ACCDB y prepara el kit para construir el VSD en la plantilla de Visio 2010. [Formatos y comprobaciones](course-requirements.md#formatos-de-entrega-académica).
+__SQL del esquema__ usa sintaxis de tipo PostgreSQL y SQL estándar. SQLite no
+admite su forma de añadir restricciones con `ALTER TABLE ADD CONSTRAINT`.
+Para Microsoft Access, elige __Script SQL (.sql)__ en el diálogo de exportación.
+La edición local también genera el ACCDB y prepara el kit para crear el VSD
+en la plantilla de Visio 2010. [Formatos y comprobaciones](course-requirements.md#formatos-de-entrega-académica).
 
 ## Transferencia y evidencia
 
-Repite sin mirar una tabla con PK, una FK y una decisión de nulos. Localiza en
-Visio 2010 Definition, Columns, Primary ID, Indexes, Miscellaneous y Referential
-Action, según el idioma, y explica qué restricción no impone una FK.
-Chen y las correspondencias nativas son ampliaciones propias de DataBasic.
+Dibuja en papel las tablas `Persona` y `Sesion`. Señala la clave ajena y explica
+por qué es obligatoria. Con la eliminación en cascada activada en `Coordina`,
+¿qué filas se borrarían al eliminar una coordinadora? ¿Y al eliminar una sesión?
+Contrasta tu respuesta con el SQL y con la configuración de la relación
+en la base de datos exportada.
 
 La [matriz funcional](functional-audit.md) vincula fuente, operación y prueba.
 Los [requisitos del curso](course-requirements.md) conservan las referencias

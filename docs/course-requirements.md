@@ -2,8 +2,8 @@
 
 Matriz elaborada con los PDF del curso el 8 de noviembre de 2026 y actualizada para los formatos y la consola de **DataBasic 0.6.0**.
 La aplicación permite practicar operaciones relacionales y construir ERE
-nativos. La cobertura sigue siendo parcial: guardar una restricción conceptual
-no significa haberla traducido al relacional ni implementado en Access.
+nativos. Una restricción conceptual puede quedar documentada aunque la base
+de datos exportada no la imponga.
 
 La [guía](practice-guide.md) utiliza ejemplos originales. La
 [matriz funcional](functional-audit.md) detalla controles, pruebas y carencias;
@@ -32,15 +32,15 @@ identificar requisitos, sin copiar figuras, ejercicios ni sus soluciones.
 
 | ID | Requisito y fuente | Operación en 0.4.4 | Límite concreto |
 | --- | --- | --- | --- |
-| FBD-R01 | IDEF1X; práctica p. 3. | Vista → Opciones de visualización → Relaciones → Notación → IDEF1X. Se distinguen cajas, dependencia, líneas y marcadores conforme a FIPS 184. | La prueba de símbolos/SVG no acredita identidad de interfaz ni equivalencia completa con Visio 2010. |
+| FBD-R01 | IDEF1X; práctica p. 3. | Vista → Opciones de visualización → Relaciones → Notación → IDEF1X. Se distinguen cajas, dependencia, líneas y marcadores conforme a FIPS 184. | La prueba del SVG comprueba la notación. La apertura del dibujo exportado se verifica por separado. |
 | FBD-R02 | VARCHAR, CHAR, NUMBER, DATE; práctica p. 3. | Perfil → Curso · 4 tipos; Columnas → Editar… ofrece familia y parámetros. Los nuevos documentos usan este perfil. | General conserva tipos heredados; no hay conversiones silenciosas al cambiar de perfil. |
 | FBD-R03 | PK, AK y FK; práctica p. 3 y Tema 3 pp. 6–8. | Identificador principal; Índices / Claves alternativas; Relación de la tabla referenciada a la que recibe la FK con migración de PK completa. | Una FK no puede elegir AK como destino. La minimalidad semántica de una candidata la decide el autor. |
 | FBD-R04 | Dominio, nulos y predeterminados; práctica p. 3 y Tema 3 p. 5. | Columnas → Editar…: rango, valores y condición; requerido/PK; expresión predeterminada. SQL conserva CHECK, NOT NULL y DEFAULT. | La hoja de datos valida filas de ejemplo. Las consultas se ejecutan en SQLite. Los dominios y expresiones propios del destino se comprueban en Access. |
 | FBD-R05 | Cardinalidad e integridad referencial; práctica p. 3 y Tema 3 pp. 8–9, 16–19. | FK → Varios: 0..N, 1..N, 0..1, 1..1 y opcionalidad; Acción referencial: NO ACTION, CASCADE, SET NULL, SET DEFAULT. | Una FK no impone mínimos de hijos. No se ejecutan acciones sobre registros reales. |
 | FBD-R06 | Dependencia y correspondencia de claves; práctica p. 3. | Definición muestra componentes PK/FK; identificación incorpora la FK a la PK de la tabla que referencia. Se evita reutilizar una PK hija homónima como FK por accidente. | Dependencia de identidad relacional y entidad débil ERE son hechos relacionados, no sinónimos deducibles automáticamente. |
 
-El perfil del curso restringe **familias de tipos**, no convierte el vocabulario
-del enunciado en tipos físicos de Access. Para NUMBER se adopta precisión
+El perfil del curso restringe las **familias de tipos** del modelo relacional.
+En **Tablas** se revisa el tipo físico derivado de cada columna. Para NUMBER se adopta precisión
 1–38 y escala −84–127 según la referencia Oracle como decisión de implementación.
 El curso exige NUMBER, pero no define esos límites. El SQL de estudio traduce
 NUMBER a NUMERIC; las escalas negativas requieren PostgreSQL 15 o posterior.
@@ -54,10 +54,10 @@ NUMBER a NUMERIC; las escalas negativas requieren PostgreSQL 15 o posterior.
 | FBD-C03 | Compuestos; Tema 2 pp. 6–7, introducción p. 3. | Estructura Compuesto y componentes; Traducción → Compuesto · descomponer en componentes. | Descomposición explícita disponible. Un compuesto sin componentes o sin estrategia queda pendiente. |
 | FBD-C04 | Multivaluados y derivados; Tema 2 pp. 6–7 y Tema 3 pp. 29–30. | Multivaluado → Tabla auxiliar, simple o compuesto, con PK propietaria completa y valores; derivados permiten omitir columna o almacenar sin calcular. | La FK auxiliar no exige valores mínimos por propietaria. La derivación es documental: no se calcula ni genera fórmula SQL. |
 | FBD-C05 | Relaciones con atributos, binarias, N:N, recursivas y ternarias; Tema 2 pp. 7–8 y práctica pp. 2–3. | Chen → Relación; dos o tres participaciones con rol; Atributos; Correspondencias → tabla asociativa o FK binaria. | N:N y ternarias se materializan con clave explícita. Una ternaria no se sustituye por tres binarias. |
-| FBD-C06 | Participación, mín./máx., letras 1/N y roles; Tema 2 pp. 8, 12 e introducción pp. 4, 10; práctica p. 3. | Varios separa participación absoluta y cardinalidad ternaria por combinación; junto al rombo se dibuja la letra 1/N de cada rama. Correspondencias separa identidad y contexto global/temporal. Una recursiva conserva participaciones distintas. | En binarias la letra es el máximo de la otra rama; en ternarias es la cardinalidad por combinación elegida. Algunos límites permanecen documentales. La rama one genera AK sobre los otros roles y contexto elegido; no equivale a máximo absoluto 1. |
+| FBD-C06 | Participación, mín./máx., letras 1/N y roles; Tema 2 pp. 8, 12 e introducción pp. 4, 10; práctica p. 3. | Cardinalidad separa participación absoluta y cardinalidad ternaria por combinación. Junto al rombo se dibuja la letra 1/N de cada rama. Correspondencias separa identidad y contexto global/temporal. Una recursiva conserva participaciones distintas. | En binarias la letra es el máximo de la otra rama; en ternarias es la cardinalidad por combinación elegida. Algunos límites permanecen documentales. La rama one genera AK sobre los otros roles y contexto elegido; no equivale a máximo absoluto 1. |
 | FBD-C07 | Jerarquía disjunta/solapada, total/parcial; Tema 2 pp. 15–16 y Tema 3 pp. 31–34. | Chen → Especialización → Tablas de superclase y subclases. Círculo d/s, doble línea si total y arco de subconjunto en cada subclase. PK heredada completa también FK; PK local incompatible exige resolución explícita. | Una sola estrategia implementada. Disyunción/totalidad son restricciones documentales; las otras tres estrategias del tema no se ofrecen. |
-| FBD-D01 | Supuestos y semántica perdida; introducción pp. 5–10, práctica p. 2 y Tema 3 p. 9. | Supuestos por objeto o globales en tres clases (enunciado, supuesto, perdida); Base de datos → Supuestos; Archivo → Memoria HTML/Markdown con diagramas, atributos, relaciones, decisiones, supuestos y restricciones documentales. | La memoria reúne lo que el autor escribió y lo que DataBasic detecta; no redacta la justificación por él ni demuestra fidelidad al enunciado. |
-| FBD-D02 | Entrega en .zip: documento Word o PDF con DNI, nombre y apellidos y el diseño conceptual con supuestos y semántica perdida; Visio del relacional con IDEF1X; base de datos Access; práctica p. 4. | Archivo → Alumno (DNI o NIE con letra comprobada); Archivo → Paquete de entrega comprueba alumno, decisiones pendientes, ternaria, especialización, supuestos y tipos, y descarga memoria .docx, Visio .vdx con leyenda y diccionario de datos, módulo VBA, SQL y XML de Access, diagramas SVG, proyecto y LEEME. | La edición local genera ACCDB directamente. Para un VSD con propiedades nativas se completa el kit en Visio 2010 para Windows. El VDX contiene las formas del dibujo. |
+| FBD-D01 | Supuestos y semántica perdida; introducción pp. 5–10, práctica p. 2 y Tema 3 p. 9. | Base de datos → Modelo → Supuestos agrupa las entradas por clase. Archivo → Entrega → Paquete de entrega ofrece la memoria en HTML y Markdown con atributos, relaciones, decisiones, supuestos y restricciones documentales. | La memoria reúne lo que el autor escribió y lo que DataBasic detecta; no redacta la justificación por él ni demuestra fidelidad al enunciado. |
+| FBD-D02 | Entrega en .zip: documento Word o PDF con DNI, nombre y apellidos y el diseño conceptual con supuestos y semántica perdida; Visio del relacional con IDEF1X; base de datos Access; práctica p. 4. | Archivo → Entrega → Datos del alumno comprueba la letra del DNI o NIE. Archivo → Entrega → Paquete de entrega revisa alumno, decisiones pendientes, ternaria, especialización, supuestos y tipos. El ZIP de fuentes incluye memoria .docx, dibujo .vdx con leyenda y diccionario de datos, módulo VBA, SQL, XML, diagramas SVG, proyecto y LEEME. | La edición local genera ACCDB directamente. Para un VSD con propiedades nativas se completa el kit en Visio 2010 para Windows. El VDX contiene las formas del dibujo. |
 | FBD-T01 | Transformar sin perder hechos; Tema 3 §3.6 y práctica p. 4. | Correspondencias conservadas; materialización explícita de binarias, asociaciones, débiles, compuestos, multivaluados y tablas de clases; derivados con política. | Las decisiones incompletas quedan pendientes. No hay conversor ERE universal ni reconstrucción de un ERE único desde cualquier relacional. |
 
 La transformación de una ternaria requiere decidir la identidad de sus
@@ -67,14 +67,14 @@ se elige `instante` como componente de PK y, por separado, como contexto de
 la cardinalidad. Una AK Persona/Sesion/instante limita Instrumento por esa
 combinación. Es una decisión del ejemplo, no una solución de la práctica.
 
-## Qué se transfiere a Visio 2010
+## Qué practicar en papel y en la base de datos
 
-Se practican la selección de formas y las categorías **Definición, Columnas,
-Identificador principal, Índices, Varios y Acción referencial**, además de
-opciones de documento y lectura de PK/FK. La guía distingue las operaciones
-propias de DataBasic —Chen nativo, correspondencias y SQL de estudio— de las
-rutas documentadas de 2010. No se necesita una réplica de píxeles para practicar
-esas decisiones.
+1. En **Diagrama**, lee la participación mínima y máxima de cada entidad.
+2. En **Relacional**, identifica qué tabla recibe la clave ajena y si admite nulos.
+3. En **Tablas**, comprueba cómo se traduce `NOT NULL` en **Requerido** y
+   qué acciones están activadas en **Integridad y búsquedas**.
+4. Predice en papel qué filas cambiarían al borrar una fila referenciada.
+   Comprueba la predicción en una copia de la base de datos exportada.
 
 ## Formatos de entrega académica
 

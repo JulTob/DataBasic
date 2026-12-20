@@ -18,9 +18,11 @@ condiciones, fuentes y textos de licencia.
 
 ## Referencias a Microsoft
 
-Microsoft Visio y Microsoft Office son marcas de Microsoft. Los nombres
-Microsoft Visio 2010 y Microsoft Office 2010 se utilizan para identificar
-referencias funcionales y visuales del proyecto.
+Microsoft Access, Microsoft Visio y Microsoft Office son marcas de Microsoft.
+Las menciones a Microsoft Access identifican el destino de las exportaciones
+y los límites de compatibilidad. Las referencias a Microsoft Visio 2010
+y Microsoft Office 2010 documentan los formatos de intercambio y los
+antecedentes del diseño.
 
 DataBasic es un proyecto independiente. No está afiliado a Microsoft ni
 cuenta con su patrocinio o respaldo. No se afirma contar con autorización

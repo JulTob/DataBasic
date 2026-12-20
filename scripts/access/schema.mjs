@@ -79,7 +79,9 @@ function fieldXML( field, logical, relations ) {
         ? numericTypes[field.fieldSize]
         : fieldTypes[field.accessType];
 
-    if (!type) throw new Error( `${field.name}: tipo físico de Access no admitido.` );
+    if (!type) {
+        throw new Error( `El tipo del campo «${field.name}» es incompatible con .accdb.` );
+        }
     const {precision, scale} = parseDataType( logical.type );
     const rule = field.validationRule;
     // A NULL optional field must satisfy the automatically translated domain.
@@ -155,7 +157,7 @@ function relationXML( relation, logical ) {
         }, relation.pairs.map( ({parentColumn, childColumn}) => tag( 'pair', {parentColumn, childColumn} ) ).join( '' ) );
     }
 
-/** Project the same effective schema as the Access editor, including overrides. */
+/** Project the schema shown in Tablas, including physical overrides. */
 export function nativeSchema( model ) {
     requireExportableForAccess( model );
     const schema = accessSchema( model );
@@ -164,7 +166,9 @@ export function nativeSchema( model ) {
             selectRows( view.definition, schema.tables.map( table => table.name ) )
                 .map( row => tag( 'part', row ) ).join( '' )
             ) );
-    if (!schema.tables.length) throw new Error( 'Añada al menos una tabla para exportar a Access.' );
+    if (!schema.tables.length) {
+        throw new Error( 'Añade al menos una tabla para generar el archivo .accdb.' );
+        }
 
     const tablesById = new Map( model.tables.map( t => [t.id, t] ) );
     const tables = schema.tables.map( t => {

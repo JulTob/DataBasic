@@ -218,7 +218,7 @@ export function initialLayout( state ) {
             <option value="course">Curso · VARCHAR, CHAR, NUMBER, DATE</option>
             <option value="general">General · todos los tipos</option></select></label>
         <button data-action="validate" id="model-status">Revisar modelo</button></div></details></section>
-        <nav class="ribbon-tabs" aria-label="Cinta de comandos" id="ribbon-tabs">${ribbonTabs( state )}</nav>
+        <nav class="ribbon-tabs" aria-label="Menús de DataBasic" id="ribbon-tabs">${ribbonTabs( state )}</nav>
         <section id="ribbon" class="ribbon" aria-label="Herramientas"></section>
         <main id="query-workspace" aria-label="Consultas" hidden></main>
         <main class="workspace"><aside class="shapes-panel" aria-label="Formas">

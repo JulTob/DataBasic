@@ -66,6 +66,28 @@ export function accessRelationshipDefinition(
     return physicalRelationship( model, relation, [] );
     }
 
+/**
+ * Describe a resolved relationship from the referenced table to its dependants.
+ * Stored cascade preferences are inactive when integrity is disabled.
+ */
+export function physicalRelationshipSummary( definition ) {
+    const cardinality = definition.oneToOne ? '1' : '∞';
+    const ends = `${definition.parentTable} (1) → ${definition.childTable} (${cardinality})`;
+
+    if (!definition.enforce) {
+        return `${ends} · sin integridad referencial`;
+        }
+
+    const labels = [ends, 'integridad referencial'];
+
+    if (definition.cascadeUpdate) {
+        labels.push( 'actualización en cascada' );
+        }
+
+    labels.push( definition.cascadeDelete ? 'eliminación en cascada' : 'borrado sin cascada' );
+    return labels.join( ' · ' );
+    }
+
 /** Exporters need a complete, decided document, like the SQL export. */
 export function requireExportableForAccess( model ) {
     const errors = validateDocument( model ).filter( issue => issue.level === 'error' );
@@ -77,12 +99,12 @@ export function requireExportableForAccess( model ) {
     const pending = conceptualStatus( model ).find( item => item.code === 'pending' );
 
     if (pending) {
-        throw new Error( `Modelo incompleto para exportar a Access. ${pending.message}` );
+        throw new Error( `Completa el modelo antes de exportar. ${pending.message}` );
         }
 
     for (const table of model.tables.filter( item => item.kind === 'entity' )) {
         if (!table.columns.length) {
-            throw new Error( `${table.name}: añade al menos una columna antes de exportar a Access.` );
+            throw new Error( `${table.name}: añade al menos una columna antes de exportar.` );
             }
         }
     }
@@ -102,7 +124,8 @@ function physicalTable(
 
     if (checks.length && overrides.validationRule === undefined) {
         issues.push( physicalIssue(
-                `${table.name}: la regla de validación de tabla se copia del CHECK; revisa su sintaxis en Access.`,
+                `${table.name}: la regla de validación de tabla se copia del CHECK. `
+                    + 'Revisa su sintaxis antes de importar.',
                 table.id
                 ) );
         }
@@ -128,7 +151,7 @@ function physicalView(
     const overrides = documentPhysical( model ).tables[view.id] || {};
 
     issues.push( physicalIssue(
-            `${view.name}: la vista se exporta como consulta guardada; revisa la sintaxis SQL en Access.`,
+            `${view.name}: la vista se exporta como consulta guardada. Comprueba el SQL en destino.`,
             view.id
             ) );
 
@@ -247,7 +270,7 @@ function physicalTypeFor( type ) {
         case 'SMALLINT':
             return physicalNumber( 'Entero' );
         case 'BIGINT':
-            return physicalNumber( 'Doble', 'BIGINT no existe en Access 2010-2013; se exporta como Número Doble.' );
+            return physicalNumber( 'Doble', 'Para Access 2010 y 2013, BIGINT se exporta como Número Doble.' );
         case 'REAL':
             return physicalNumber( 'Simple' );
         case 'FLOAT':
@@ -425,7 +448,7 @@ function physicalDefaultFor(
         }
 
     issues.push( physicalIssue(
-            `${label}: el valor predeterminado «${trimmed}» se copia tal cual; revisa su sintaxis en Access.`,
+            `${label}: revisa la sintaxis del valor predeterminado «${trimmed}». Se ha copiado sin cambios.`,
             columnId
             ) );
     return trimmed;
@@ -498,10 +521,19 @@ function physicalRelationshipIssues(
         ) {
     const label = `${child.name} → ${parent.name} (${relation.name})`;
 
-    for (const [action, key] of [['onDelete', 'eliminar'], ['onUpdate', 'actualizar']]) {
+    const actions = [
+        ['onDelete', 'eliminar', definition.cascadeDelete],
+        ['onUpdate', 'actualizar', definition.cascadeUpdate]
+        ];
+
+    for (const [action, key, cascade] of actions) {
         if (['SET NULL', 'SET DEFAULT'].includes( relation[action] )) {
+            const result = definition.enforce && !cascade
+                ? 'Se aplica una acción restringida.'
+                : 'Revisa la configuración de integridad antes de importar.';
+
             issues.push( physicalIssue(
-                    `${label}: Access no admite ${relation[action]} al ${key}; se exporta como ${key === 'eliminar' ? 'eliminación' : 'actualización'} restringida.`,
+                    `${label}: los archivos VBA y SQL omiten ${relation[action]} al ${key}. ${result}`,
                     relation.id
                     ) );
             }

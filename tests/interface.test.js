@@ -42,7 +42,7 @@ test( 'UI-01: la estructura mantiene cinta, formas, lienzo y propiedades inferio
     const html = initialLayout( interfaceState() );
 
     for (const label of [
-        'Cinta de comandos',
+        'Menús de DataBasic',
         'Formas',
         'Lienzo del modelo de base de datos',
         'aria-label="Propiedades"',

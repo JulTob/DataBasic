@@ -4,6 +4,7 @@ import {
     } from '../domain/delivery.js';
 import { serializeDocument } from '../domain/serialization.js';
 import {
+    VBA_RUN_INSTRUCTION,
     accessModuleBytes,
     exportAccessSQL,
     exportAccessXML
@@ -59,7 +60,8 @@ function deliveryReadme(
         model,
         diagramNames
         ) {
-    const authorLine = reportAuthorLine( documentAuthor( model ) ) || 'Alumno: completa Archivo → Alumno en DataBasic.';
+    const authorLine = reportAuthorLine( documentAuthor( model ) )
+        || 'Completa Archivo → Entrega → Datos del alumno en DataBasic.';
 
     // The byte order mark lets the Notepad of older Windows read the accents as UTF-8.
     return '\uFEFF' + [
@@ -81,11 +83,11 @@ function deliveryReadme(
         ...diagramNames.map( name => `- ${name}: diagrama a tamaño completo.` ),
         `- ${DELIVERY_FILES.project}: el proyecto, para volver a abrirlo en DataBasic.`,
         '',
-        'ANTES DE ENTREGAR: CREA LA BASE DE DATOS DE ACCESS (.accdb)',
+        'CREA EL ARCHIVO .accdb ANTES DE ENTREGAR',
         '1. Abre Access 2010 y crea una base de datos en blanco con el nombre que pida la práctica.',
         '2. Pulsa Alt+F11 y, en el editor de Visual Basic, usa Archivo → Importar archivo para traer',
         `   ${DELIVERY_FILES.accessModule.replace( 'Access/', '' )}.`,
-        '3. Sitúa el cursor dentro de CrearEsquema y pulsa F5. Acepta habilitar el contenido si Access lo pide.',
+        `3. ${VBA_RUN_INSTRUCTION}`,
         '4. Revisa Herramientas de base de datos → Relaciones y compara con el diagrama relacional.',
         '5. Cierra Access y añade el archivo .accdb a este paquete (o a la carpeta que comprimas).',
         '',

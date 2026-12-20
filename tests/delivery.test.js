@@ -221,8 +221,9 @@ test( 'El paquete de entrega reúne memoria, Visio, Access, diagramas, proyecto 
     const readme = zipText( entries[DELIVERY_FILES.readme] );
 
     assert.match( readme, /Alumno: Ana Pérez García · DNI: 12345678Z/ );
-    assert.match( readme, /CREA LA BASE DE DATOS DE ACCESS \(\.accdb\)/ );
-    assert.match( readme, /CrearEsquema/ );
+    assert.match( readme, /CREA EL ARCHIVO \.accdb/ );
+    assert.match( readme, /origen verificado.*CrearEsquema y pulsa F5/ );
+    assert.doesNotMatch( readme, /habilitar el contenido/i );
     assert.ok( readme.includes( '\r\n' ), 'LEEME con saltos de Windows' );
     assert.ok( readStoredZip( entries[DELIVERY_FILES.memo] )['word/document.xml'], 'la memoria es un .docx' );
     assert.match( zipText( entries[DELIVERY_FILES.visio] ), /^<\?xml version="1\.0" encoding="utf-8"\?>\n<VisioDocument / );
@@ -242,8 +243,13 @@ test( 'El módulo de Access se escribe en Windows-1252 con saltos CRLF, como lo 
     assert.ok( text.includes( 'práctica' ), 'las tildes llegan como un byte de Windows-1252' );
     assert.ok( bytes.includes( 0xE1 ) && !bytes.includes( 0xC3 ), 'á es 0xE1, sin secuencias UTF-8' );
     assert.ok( text.includes( 'Herramientas de base de datos > Relaciones' ), 'la flecha pasa a >' );
+    assert.match( text, /origen verificado.*CrearEsquema y pulsa F5/ );
+    assert.doesNotMatch( text, /habilitar el contenido/i );
     assert.deepEqual( [...windows1252Bytes( '€—ñ' )], [0x80, 0x97, 0xF1] );
-    assert.throws( () => windows1252Bytes( '漢' ), /no admite el carácter «漢»/ );
+    assert.throws(
+            () => windows1252Bytes( '漢' ),
+            /\.bas usa Windows-1252 y no admite el carácter «漢»/
+            );
     } );
 
 test( 'El tamaño de la imagen de un diagrama es el doble, sin pasar de 6000 píxeles', async () => {
