@@ -1279,6 +1279,99 @@ test( 'Una ternaria GUI conserva sus tres roles y el período en la clave elegid
     } );
 
 
+function assertVisibleTables(
+        app,
+        model
+        ) {
+    const rectangle = app.element( '#canvas' ).getBoundingClientRect();
+    const transform = app.element( '#viewport' ).attributes.transform.match(
+            /translate\(([^,]+),([^)]+)\) scale\(([^)]+)\)/
+            );
+    const [, x, y, zoom] = transform.map( Number );
+    const visible = diagramScene( model ).nodes.map(
+            node => ({
+                node,
+                left: x + node.x * zoom,
+                top: y + node.y * zoom,
+                right: x + (node.x + node.width) * zoom,
+                bottom: y + (node.y + node.height) * zoom
+                })
+            );
+
+    assert.equal( visible.length, model.tables.length );
+
+    for (const [index, card] of visible.entries()) {
+        assert.ok( card.left >= 20, 'El título debe estar dentro del borde izquierdo.' );
+        assert.ok( card.right <= rectangle.width - 20, 'La tarjeta debe caber por la derecha.' );
+        assert.ok( card.top >= 100, 'El título debe quedar bajo las herramientas.' );
+        assert.ok( card.bottom <= rectangle.height - 20, 'La tarjeta debe caber por abajo.' );
+
+        for (const other of visible.slice( index + 1 )) {
+            assert.ok(
+                    card.right <= other.left || other.right <= card.left
+                        || card.bottom <= other.top || other.bottom <= card.top,
+                    'Las tarjetas visibles deben poder seleccionarse por separado.'
+                    );
+            }
+        }
+
+    return {visible, zoom};
+    }
+
+test( 'Tres entidades de Chen producen tres tablas visibles sin alterar el diagrama', async () => {
+    const app = await applicationHarness( 528, null, {width: 735} );
+
+    await app.click({action: 'new'});
+    await app.click({mode: 'chen'});
+
+    for (let index = 0; index < 3; index += 1) {
+        await app.click({action: 'entity'});
+        }
+
+    await app.flushTimers();
+    const original = JSON.parse( app.saved() );
+
+    assert.equal( original.conceptual.entities.length, 3 );
+
+    for (const mode of ['relational', 'tables']) {
+        await app.click({mode});
+        await app.flushTimers();
+        const model = JSON.parse( app.saved() );
+
+        assert.equal( model.display.mode, mode );
+        assert.equal( model.tables.length, 3 );
+        assertVisibleTables( app, model );
+
+        await app.click({mode: 'chen'});
+        await app.flushTimers();
+        assert.deepEqual( JSON.parse( app.saved() ).presentation.chen, original.presentation.chen );
+        }
+    } );
+
+test( 'Al mover la primera tabla de una pila recuperada las demás conservan su sitio', async () => {
+    let model = emptyDocument( 'course' );
+
+    for (const name of ['A', 'B', 'C']) {
+        model = addConceptualEntity( model, {name}, {x: 20, y: 20} );
+        }
+
+    const app = await applicationHarness( 528, JSON.stringify( model ) );
+    const [first, ...others] = diagramScene( model ).nodes;
+    const position = node => ({id: node.ref.id, x: node.x, y: node.y});
+    const target = {x: 300, y: 750};
+
+    assert.ok( others.every( node => node.x !== first.x || node.y !== first.y ) );
+    app.pointer( 'pointerdown', first.ref, first );
+    app.pointer( 'pointermove', first.ref, target );
+    app.pointer( 'pointerup', first.ref, target );
+    await app.flushTimers();
+
+    const [moved, ...rest] = diagramScene( JSON.parse( app.saved() ) ).nodes;
+
+    assert.notEqual( moved.y, first.y );
+    assert.deepEqual( rest.map( position ), others.map( position ) );
+    } );
+
 for (const viewportWidth of [963, 1280]) {
     test( `Tres altas visibles y conector por IDs a ${viewportWidth}px`, async () => {
         const left = viewportWidth <= 1100 ? 215 : 247;
@@ -1293,39 +1386,9 @@ for (const viewportWidth of [963, 1280]) {
 
         await app.flushTimers();
         const created = JSON.parse( app.saved() );
-        const nodes = diagramScene( created ).nodes;
-        const transform = app.element( '#viewport' ).attributes.transform.match(
-                /translate\(([^,]+),([^\)]+)\) scale\(([^\)]+)\)/
-                );
-        const view = {x: Number( transform[1] ), y: Number( transform[2] ), zoom: Number( transform[3] )};
-        const visible = nodes.map( node => ({
-            node,
-            left: view.x + node.x * view.zoom,
-            top: view.y + node.y * view.zoom,
-            right: view.x + (node.x + node.width) * view.zoom,
-            bottom: view.y + (node.y + node.height) * view.zoom
-            }) );
+        const {visible, zoom} = assertVisibleTables( app, created );
 
-        assert.equal( view.zoom, 1, 'Crear conserva tipos a escala legible.' );
-
-        for (const card of visible) {
-            assert.ok( card.left >= 20, 'El título debe estar dentro del borde izquierdo.' );
-            assert.ok( card.right <= rectangle.width - 20, 'La tarjeta debe caber por la derecha.' );
-            assert.ok( card.top >= 100, 'El título debe quedar bajo las herramientas.' );
-            assert.ok( card.bottom <= rectangle.height - 20, 'La tarjeta debe caber por abajo.' );
-            }
-
-        for (let index = 0; index < visible.length; index += 1) {
-            for (const other of visible.slice( index + 1 )) {
-                const card = visible[index];
-
-                assert.ok(
-                        card.right <= other.left || other.right <= card.left
-                            || card.bottom <= other.top || other.bottom <= card.top,
-                        'Las tarjetas visibles deben poder seleccionarse por separado.'
-                        );
-                }
-            }
+        assert.equal( zoom, 1, 'Crear conserva tipos a escala legible.' );
 
         await app.click({action: 'relationship'});
 

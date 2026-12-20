@@ -27,6 +27,7 @@ import {
     exportSVG,
     findFreePosition,
     resolveDiagramPosition,
+    separateOverlappingTables,
     tableHeight,
     tableWidth
     } from '../src/ui/diagram.js';
@@ -840,6 +841,35 @@ test( 'Los IDs heredados de Object usan sólo coordenadas propias de los mapas',
 
         assert.deepEqual( {x: placed.x, y: placed.y}, conceptualPosition );
         }
+    } );
+
+test( 'La separación reserva huecos manuales y respeta el tamaño de las tablas', () => {
+    let model = emptyDocument();
+
+    for (const x of [20, 200, 592]) {
+        model = addTable( model, 'entity', {x, y: 20} );
+        }
+
+    const original = structuredClone( model );
+    const placed = separateOverlappingTables( model );
+    const [first, moved, last] = placed.tables;
+
+    assert.deepEqual( model, original );
+    assert.deepEqual( first, original.tables[0] );
+    assert.deepEqual( last, original.tables[2] );
+    assert.ok( moved.x >= last.x + tableWidth( last ) || moved.y >= last.y + tableHeight( last ) );
+    assert.equal( separateOverlappingTables( placed ), placed );
+    assert.equal( exportSVG( model ), exportSVG( placed ) );
+    } );
+
+test( 'Dos tablas al límite del lienzo encuentran sitio hacia atrás', () => {
+    const corner = {x: 19600, y: 19800};
+    let model = addTable( emptyDocument(), 'entity', corner );
+
+    model = addTable( model, 'entity', corner );
+    const [first, second] = diagramScene( model ).nodes;
+
+    assert.ok( second.x + second.width <= first.x || second.y + second.height <= first.y );
     } );
 
 test( 'Tres altas consecutivas en el punto preferido dejan títulos sin solapes', () => {

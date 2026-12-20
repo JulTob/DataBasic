@@ -288,7 +288,8 @@ function sceneFreePosition(
             }
         }
 
-    throw new Error( 'No queda espacio libre en esta zona del diagrama.' );
+    // At the right or bottom limit the grid has no room to grow forward.
+    return sceneNearbyFreePosition( preferred, size, occupied );
     }
 
 function sceneCandidateAxis(
@@ -380,6 +381,33 @@ function sceneRelationalNode(
         rows: sceneTableRows( table ),
         dependent
         };
+    }
+
+/** Reserve the original positions before filling gaps, so a displaced table
+ * cannot take the place of a later, correctly positioned table. */
+export function sceneRelationalNodes( model ) {
+    const nodes = model.tables.map( table => sceneRelationalNode( model, table ) );
+    const occupied = [];
+    const displaced = [];
+
+    for (const node of nodes) {
+        if (occupied.some( other => sceneOverlaps( node, other, 0 ) )) {
+            displaced.push( node );
+            }
+        else {
+            occupied.push( node );
+            }
+        }
+
+    for (const node of displaced) {
+        const size = {width: node.width, height: node.height};
+        const position = sceneFreePosition( node, size, occupied );
+
+        Object.assign( node, position );
+        occupied.push( node );
+        }
+
+    return nodes;
     }
 
 function sceneRelationalPoints(
@@ -1034,7 +1062,7 @@ function sceneCompleteBounds(
 export function buildDiagramScene( model ) {
     const mode = model.display.mode || 'relational';
     const contents = mode === 'chen' ? sceneChen( model ) : {
-        nodes: model.tables.map( table => sceneRelationalNode( model, table ) ),
+        nodes: sceneRelationalNodes( model ),
         edges: []
         };
 

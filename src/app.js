@@ -63,6 +63,7 @@ import {
     diagramScene,
     diagramBounds,
     findFreePosition,
+    separateOverlappingTables,
     resolveDiagramPosition,
     SCENE_BOUNDS_MARGIN
     } from './ui/diagram.js';
@@ -502,6 +503,9 @@ function commit(
         return;
         }
 
+    const placed = separateOverlappingTables( next );
+    const tableCountChanged = next.tables.length !== state.model.tables.length;
+
     state.past.push( structuredClone( state.model ) );
 
     if (state.past.length > 100) {
@@ -509,7 +513,12 @@ function commit(
         }
 
     state.future = [];
-    state.model = next;
+    state.model = placed;
+
+    if (placed !== next || tableCountChanged) {
+        delete state.viewports.relational;
+        delete state.viewports.tables;
+        }
 
     if (!next.tables.some( item => item.id === state.selectedId )
         && !next.relationships.some( item => item.id === state.selectedId )
@@ -1015,13 +1024,20 @@ function removeIndex() {
 
 function replaceCurrentDocument( model ) {
     queries.reset();
+    state.viewports = {};
     state.queryOpen = false;
     state.tab = model.display.mode === 'chen' ? 'concept' : model.display.mode === 'tables' ? 'table' : 'database';
     state.selectedId = null;
     state.parentId = null;
     state.tool = 'pointer';
     commit( model );
-    focusDiagram();
+
+    if (state.model !== model && model.display.mode !== 'chen') {
+        fitDiagram();
+        }
+    else {
+        focusDiagram();
+        }
     }
 
 async function act(
@@ -1722,6 +1738,9 @@ function changeRepresentation( mode ) {
         state.viewport = {...state.viewports[mode]};
         renderDiagram();
         }
+    else if (mode !== 'chen') {
+        fitDiagram();
+        }
     else {
         focusDiagram();
         }
@@ -2134,11 +2153,7 @@ document.querySelector( '#open-file' ).addEventListener(
 
                 const model = parseDocument( await file.text() );
 
-                state.selectedId = null;
-                state.parentId = null;
-                state.tool = 'pointer';
-                commit( model );
-                focusDiagram();
+                replaceCurrentDocument( model );
                 notify( `Ejercicio abierto: ${model.name}` );
                 }
             catch (error) {
@@ -2317,19 +2332,22 @@ async function loadExampleIndex() {
     }
 
 async function restoreDocument() {
-    let showCatalogOverview = false;
+    let showOverview = false;
     try {
         const contents = autosaveKey
             ? await globalThis.idbKeyval.get( autosaveKey )
             : null;
 
         if (contents && !state.past.length) {
-            state.model = parseDocument( contents );
+            const restored = parseDocument( contents );
+
+            state.model = separateOverlappingTables( restored );
+            showOverview = state.model !== restored && state.model.display.mode !== 'chen';
             }
         else if (!contents && !state.past.length && practiceId === 'biblioteca') {
             state.model = setDiagramMode( state.model, 'chen' );
             state.propertiesShown = false;
-            showCatalogOverview = true;
+            showOverview = true;
             }
 
         showSaveStatus(
@@ -2348,7 +2366,7 @@ async function restoreDocument() {
     state.selectedId = state.model.tables[0]?.id || null;
     state.tab = defaultTab();
     render();
-    if (showCatalogOverview) fitDiagram();
+    if (showOverview) fitDiagram();
     else focusDiagram();
     }
 

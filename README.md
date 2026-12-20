@@ -5,7 +5,7 @@ Su espacio de trabajo combina una cinta de herramientas propia de cada vista,
 formas a la izquierda y un panel de propiedades inferior. Microsoft Visio 2010
 ha servido como referencia funcional y visual para esta implementación independiente.
 
-La versión **0.6.8** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. **Tablas** permite editar campos y filas con el vocabulario de Access. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
+La versión **0.6.9** reúne cuatro vistas del mismo proyecto. **Diagrama** permite construir el modelo conceptual en notación de Chen. **Relacional** muestra sus tablas, claves y relaciones con las convenciones de Visio. **Tablas** permite editar campos y filas con el vocabulario de Access. **Consultas** ejecuta álgebra relacional y SQL sobre esas filas. Al cambiar de vista, la cinta muestra las herramientas de ese entorno.
 
 ### Biblioteca
 
@@ -95,8 +95,10 @@ ACCDB y del kit se realiza en el equipo que contiene el proyecto.
 
 Arrastra las tablas desde su título o sus filas, los rombos en Chen o los
 bloques de lectura en Relacional para recolocar las formas y relaciones. El arrastre busca hueco entre formas y rótulos;
-las posiciones se guardan por vista. **Distribuir** vuelve a organizarlas
-y **Deshacer** recupera la disposición anterior.
+las posiciones se guardan por vista. Al pasar de **Diagrama** a **Relacional**
+o **Tablas**, las tablas superpuestas se separan sin mover las entidades de Chen.
+**Distribuir** vuelve a organizar todo el dibujo y **Deshacer** recupera la
+disposición anterior.
 
 Empieza por la [guía del club de observación](docs/practice-guide.md):
 un núcleo de tres entidades y [once archivos editables](examples/README.md),

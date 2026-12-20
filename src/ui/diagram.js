@@ -7,6 +7,7 @@ import {
     buildDiagramScene,
     sceneColumnKeys,
     sceneFindFreePosition,
+    sceneRelationalNodes,
     sceneResolveDiagramPosition,
     sceneTableHeight,
     sceneTableWidth,
@@ -35,6 +36,24 @@ export function diagramScene( model ) {
 
 export function diagramBounds( model ) {
     return buildDiagramScene( model ).bounds;
+    }
+
+/** Keep the displayed positions when a later edit frees a previously occupied spot. */
+export function separateOverlappingTables( model ) {
+    const nodes = sceneRelationalNodes( model );
+    const moved = node => node.x !== node.table.x || node.y !== node.table.y;
+
+    if (!nodes.some( moved )) {
+        return model;
+        }
+
+    const tables = nodes.map(
+            node => moved( node )
+                ? {...node.table, x: node.x, y: node.y}
+                : node.table
+            );
+
+    return {...model, tables};
     }
 
 export function findFreePosition(
